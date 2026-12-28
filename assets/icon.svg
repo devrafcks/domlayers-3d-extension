@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- arte de 96x96 com 16 px de respiro, como pede a Chrome Web Store -->
+  <rect x="16" y="16" width="96" height="96" rx="24" fill="#0B6B5A"/>
+  <path d="M40 18v92M64 18v92M88 18v92M18 40h92M18 64h92M18 88h92" stroke="#5FC0AA" stroke-width="2"/>
+  <rect x="18.5" y="18.5" width="91" height="91" rx="21.5" fill="none" stroke="#2B0B26" stroke-width="5"/>
+  <g stroke="#2B0B26" stroke-width="4.5" stroke-linejoin="round">
+    <path d="M58 43c-3-8-9-12-15-14 9-2 16 0 20 6 0-7 3-12 9-14-1 7-1 11 0 15 4-5 10-6 15-5-8 4-12 7-15 12z" fill="#8FD14F"/>
+    <path d="M64 40c7 6 33 15 33 37 0 16-13 26-33 26S31 93 31 77c0-22 26-31 33-37z" fill="#C2388E"/>
+  </g>
+  <path d="M64 45c-15 9-23 19-23 33 0 11 5 18 11 21M64 45c15 9 23 19 23 33 0 11-5 18-11 21" fill="none" stroke="#FFB3E0" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="54" cy="75" r="4" fill="#2B0B26"/><circle cx="74" cy="75" r="4" fill="#2B0B26"/><path d="M59 84c3 4 7 4 10 0" fill="none" stroke="#2B0B26" stroke-width="3.4" stroke-linecap="round"/>
+</svg>
