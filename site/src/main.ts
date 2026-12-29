@@ -6,7 +6,7 @@ import { messages, reasonText } from '../../src/ui/i18n';
 import { phrase } from '../../src/ui/phrases';
 import { type Mark, Maquette } from '../../src/view/maquette';
 import feira from './feira.json';
-import { $, $$, calm, clamp, crossing, enter, part, pinned, rail } from './kit';
+import { $, $$, calm, clamp, crossing, enter, loose, part, pinned, rail, strips } from './kit';
 
 const m = messages('pt-BR');
 const layers = feira as unknown as Layer[];
@@ -238,4 +238,6 @@ crossing($('#final'), (p) => {
     half.setAttribute('transform', `rotate(${turn * mine} 100 178)`);
   });
 });
+strips($('#telas'), '118deg', 11);
+loose($('#final'));
 enter();
