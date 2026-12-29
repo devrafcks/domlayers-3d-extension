@@ -1,39 +1,39 @@
-<p align="center"><a href="https://devrafcks.github.io/domlayers-3d-extension/"><img src="site/public/og.png" alt="DOMLayers 3D: descasque qualquer página" width="760"></a></p>
+<p align="center"><a href="https://devrafcks.github.io/domlayers-3d-extension/"><img src="site/public/og.png" alt="DOMLayers 3D: seu z-index não funciona, veja por quê" width="760"></a></p>
 
 # DOMLayers 3D
 
-> **In English:** DOMLayers 3D peels a page into a 3D model of its layers. One click (or <kbd>Alt+L</kbd>) lifts every element to the floor where the browser paints it. Pick one and read, in plain words, which stacking context traps it and why your `z-index: 9999` still loses. No accounts, no network, no tracking. Works on Chrome and Firefox.
+> **In English:** DOMLayers 3D opens any page as a 3D stack of layers, lists the z-index bugs it finds, explains each one in plain words and tests the CSS fix right on the page. No accounts, no network, no tracking. Works on Chrome and Firefox.
 
-Você pôs `z-index: 9999` e o elemento continua atrás. O DOMLayers 3D descasca a página numa maquete: cada elemento no andar em que o navegador pinta. Clique num deles e leia, em português claro, quem está cobrindo e qual regra criou a caixa que o prende.
+Você pôs `z-index: 9999` e o elemento continua atrás. O DOMLayers abre a página em 3D, aponta quem está cobrindo quem, diz por quê e testa o conserto na hora.
 
-**[Conheça a página do projeto](https://devrafcks.github.io/domlayers-3d-extension/)** · [Baixar](https://github.com/devrafcks/domlayers-3d-extension/releases/latest) · [Arquitetura](docs/ARCHITECTURE.md)
+**[Página do projeto](https://devrafcks.github.io/domlayers-3d-extension/)** · [Testar sem instalar](https://devrafcks.github.io/domlayers-3d-extension/demo.html) · [Baixar](https://github.com/devrafcks/domlayers-3d-extension/releases/latest) · [Arquitetura](docs/ARCHITECTURE.md)
 
-![Demonstração: a página vira maquete e explica o z-index](docs/media/demo.gif)
+![Demonstração: o menu abre atrás dos cartões, a extensão explica e testa o conserto](docs/media/demo.gif)
 
 ## O que ele faz
 
-- **Levanta a página de verdade**: as placas usam uma foto da própria aba, não caixinhas cinzas.
-- **Explica quem cobre quem**: "o z-index 9999 de `#price` não ajuda: ele só vale dentro de `#crate-tomate`".
-- **Mostra a regra culpada**: `transform`, `opacity`, `position`, `will-change`, `isolation` e todas as outras que criam contexto de empilhamento.
-- **Filtra** por contextos, por z-index acima de zero e por elementos cortados pelo `overflow`.
-- **Gira, aproxima e afasta os andares**, com vista de cima e de lado.
+- **Acha os defeitos sozinho**: z-index preso numa caixa, z-index sem efeito e menu cortado por `overflow`.
+- **Explica em uma frase**: "o z-index 9999 de `#period-menu` só vale dentro de `#toolbar`".
+- **Propõe o CSS e testa na página**: aplica, fotografa de novo, confere se funcionou e deixa você copiar ou desfazer.
+- **Avisa dos efeitos colaterais**: diz quem mais mudaria de lugar e quando a aparência pode mudar.
+- **Mostra tudo em 3D**: gire, aproxime, olhe de cima ou de lado, filtre por contexto.
 - **Some sem deixar rastro** ao fechar.
 
 | | |
 | --- | --- |
-| ![Maquete](store/images/1-maquete.png) | ![Explicação](store/images/2-explicacao.png) |
-| ![De lado](store/images/3-de-lado.png) | ![Só contextos](store/images/4-so-contextos.png) |
+| ![Problemas encontrados](store/images/1-problemas.png) | ![Explicação e conserto](store/images/2-conserto.png) |
+| ![Conserto testado](store/images/3-teste.png) | ![Tema escuro](store/images/5-tema-escuro.png) |
 
 ## Atalhos
 
 | Tecla | Ação |
 | --- | --- |
-| <kbd>Alt</kbd>+<kbd>L</kbd> | Monta e desmonta a maquete |
-| <kbd>[</kbd> <kbd>]</kbd> | Junta e separa os andares |
+| <kbd>Alt</kbd>+<kbd>L</kbd> | Abre e fecha |
+| <kbd>[</kbd> <kbd>]</kbd> | Junta e separa as camadas |
 | <kbd>+</kbd> <kbd>-</kbd> | Aproxima e afasta |
 | <kbd>T</kbd> <kbd>S</kbd> <kbd>R</kbd> | Vista de cima, de lado e inicial |
-| Setas | Gira (com o foco na maquete) |
-| <kbd>U</kbd> | Refaz com o estado atual da página |
+| Setas | Gira (com o foco no 3D) |
+| <kbd>U</kbd> | Lê a página de novo |
 | <kbd>Esc</kbd> | Volta um nível; no fim, fecha |
 
 ## Como funciona
@@ -46,9 +46,12 @@ flowchart LR
   C --> D
   D --> E["Extração do DOM"]
   E --> F["Contextos de<br/>empilhamento"]
-  F --> G["Ordem de pintura<br/>e andares"]
-  G --> H["Maquete em Three.js"]
-  G --> I["Explicação em frases"]
+  F --> G["Ordem de pintura<br/>e níveis"]
+  G --> H["3D em Three.js"]
+  G --> I["Problemas e motivos"]
+  I --> J["Consertos simulados"]
+  J -->|"Testar"| K["Estilo em linha na página"]
+  K -->|"foto nova"| E
 ```
 
 ## Instalar
@@ -69,12 +72,12 @@ A instalação temporária do Firefox some ao fechar o navegador; a definitiva d
 
 ## Privacidade
 
-**100% local.** A foto da aba fica na memória enquanto a maquete está aberta e é descartada ao fechar. Nunca é gravada nem enviada. A extensão não faz nenhum pedido de rede.
+**100% local.** A foto da aba fica na memória enquanto a extensão está aberta e é descartada ao fechar. Nunca é gravada nem enviada. A extensão não faz nenhum pedido de rede.
 
 | Permissão | Para quê |
 | --- | --- |
 | `activeTab` | Acesso temporário à aba em que você clicou, inclusive para fotografá-la |
-| `scripting` | Colocar a maquete nessa aba |
+| `scripting` | Abrir a interface nessa aba |
 | `storage` | Lembrar o espaçamento e o limite de camadas |
 
 Texto completo: [política de privacidade](https://devrafcks.github.io/domlayers-3d-extension/privacidade.html).
@@ -85,6 +88,7 @@ Texto completo: [política de privacidade](https://devrafcks.github.io/domlayers
 - O que está escondido atrás de outra camada não aparece na foto; essas placas ganham a cor do elemento.
 - Por padrão são 800 camadas (até 3 mil). Acima disso ficam primeiro as que explicam o empilhamento.
 - `iframe` e Shadow DOM fechado aparecem como uma placa só.
+- O conserto testado vale para o estado atual da página. Menus que abrem depois podem precisar de nova leitura.
 - Precisa de WebGL 2.
 
 ## Desenvolvimento
@@ -108,8 +112,8 @@ npm run site           # landing page
 | `npm run lint:firefox` | Validador oficial da Mozilla |
 | `npm run test:e2e` | Extensão real no Chromium sem janela (antes: `npx playwright install chromium`, `build` e `site:build`) |
 | `npm run zip` · `npm run zip:firefox` | Zips para as lojas |
-| `npm run store:images` | Refaz capturas da loja, imagem de compartilhamento e GIF |
+| `npm run store:images` | Refaz capturas da loja, telas do site, vídeo e GIF, tudo filmado da extensão real |
 
 ## Licença
 
-[MIT](LICENSE). As fontes usam a SIL Open Font License; veja [docs/CREDITS.md](docs/CREDITS.md).
+[MIT](LICENSE). A fonte Inter usa a SIL Open Font License; veja [docs/CREDITS.md](docs/CREDITS.md).

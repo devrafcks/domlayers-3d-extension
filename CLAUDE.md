@@ -1,22 +1,24 @@
 # DOMLayers 3D
 
-Extensão Manifest V3 (WXT + TypeScript + Three.js) que transforma a página numa maquete de camadas e explica o z-index. Chrome e Firefox. Leia [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) antes de mexer em `core/`.
+Extensão Manifest V3 (WXT + TypeScript + Three.js) que abre a página em camadas 3D, acha defeitos de z-index e testa o conserto. Chrome e Firefox. Leia [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) antes de mexer em `core/`.
 
 ## Mapa
 
-- `src/core/`: extração, contextos, ordem de pintura e explicação. Sem Three.js.
-- `src/view/`: maquete. Só recebe `Layer[]`.
-- `src/ui/`: painel, controles e frases.
-- `demo/playground.html`: Feira da Dona Cebola, porta 4175. Os testes dependem dos ids dali.
-- `site/`: landing page com a maquete real. `npm run site:snapshot` refaz os dados da feira.
+- `src/core/`: extração, contextos, ordem de pintura, problemas (`problems.ts`) e consertos (`repair.ts`). Sem Three.js e sem tocar na página.
+- `src/view/`: o 3D. Só recebe `Layer[]`.
+- `src/ui/`: painel, controles, frases e `trial.ts`, o único lugar que muda estilo da página.
+- `demo/playground.html`: painel de vendas com quatro bugs de propósito, porta 4175. Os testes dependem dos ids e das posições dali.
+- `site/`: página do projeto. `src/live.ts` roda a interface da extensão sobre a página de teste.
+- `scripts/store/`: filma e fotografa a extensão real. Nada de imagem desenhada à mão.
 
 ## Regras deste projeto
 
 - Mudou `stacking.ts` ou `paint.ts`? `chromium-truth.spec.ts` tem de continuar passando: a verdade é o navegador.
+- Todo conserto proposto passa por `simulate` antes de aparecer, e o teste de navegador confere com `elementsFromPoint`.
 - Tudo que o Three.js cria entra em `#disposables`. Sem exceção.
 - Nada de laço contínuo: peça um quadro só quando algo mudar.
-- O texto fala com quem não decorou a especificação. "Caixa fechada" antes de "contexto de empilhamento".
-- Identidade: tapete de corte verde, uva, laranja e cebola roxa. Fontes Grandstander e Atkinson Hyperlegible.
+- O texto fala com quem não decorou a especificação.
+- Visual: minimalista. Fundo branco (ou quase preto no tema escuro), Inter, um azul de destaque, vermelho só para defeito. Sem mascote, sem textura, sem fonte decorativa.
 
 ## Regras que não se negociam
 

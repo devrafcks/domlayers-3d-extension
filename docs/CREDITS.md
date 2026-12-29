@@ -1,11 +1,8 @@
 # Créditos
 
-## Fontes
+## Fonte
 
-Todas sob a [SIL Open Font License 1.1](https://openfontlicense.org), distribuídas pelo [Fontsource](https://fontsource.org).
-
-- **Grandstander**, de The Grandstander Project Authors. Licença em `node_modules/@fontsource/grandstander/LICENSE`.
-- **Atkinson Hyperlegible**, de Braille Institute of America. Licença em `node_modules/@fontsource/atkinson-hyperlegible/LICENSE`.
+- **Inter**, de The Inter Project Authors, sob a [SIL Open Font License 1.1](https://openfontlicense.org), distribuída pelo [Fontsource](https://fontsource.org). Licença em `node_modules/@fontsource-variable/inter/LICENSE` e `demo/fonts/OFL-Inter.txt`.
 
 ## Bibliotecas que vão no pacote
 
@@ -14,4 +11,4 @@ Todas sob a [SIL Open Font License 1.1](https://openfontlicense.org), distribuí
 
 ## Desenhos
 
-Mascotes, ícones e ilustrações foram feitos para este projeto e seguem a licença MIT do código.
+O ícone e a página de teste foram feitos para este projeto e seguem a licença MIT do código.
