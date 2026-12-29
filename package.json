@@ -25,7 +25,7 @@
     "playground": "node scripts/serve.mjs",
     "icons": "node scripts/icons.mjs",
     "site:snapshot": "node scripts/site-snapshot.mjs",
-    "store:images": "node scripts/store-images.mjs",
+    "store:images": "playwright test -c playwright.store.config.ts",
     "site": "vite site",
     "site:build": "vite build site",
     "assets": "node scripts/site-assets.mjs",
