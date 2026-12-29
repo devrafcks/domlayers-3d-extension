@@ -16,8 +16,7 @@ describe('compareLayers', () => {
     const { winner, why, text } = versus([{ id: 'a', css: abs(1), children: [{ id: 'preco', css: abs(9999) }] }, { id: 'b', css: abs(2) }], 'preco', 'b');
     expect(winner).toBe('b');
     expect(why).toMatchObject({ rule: 'z', upperZ: 2, lowerZ: 1, trapped: true });
-    expect(text).toContain('z-index 9999 de #preco não ajuda');
-    expect(text).toContain('Aumente o z-index de #a');
+    expect(text).toContain('z-index 9999 de #preco só vale dentro de #a');
   });
 
   it('dá a mesma resposta nas duas direções', () => {

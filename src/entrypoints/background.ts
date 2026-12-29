@@ -27,7 +27,7 @@ export default defineBackground(() => {
       await browser.action.setBadgeText({ tabId: tab.id, text: '' });
     } catch {
       // Páginas internas do navegador e lojas de extensões não aceitam scripts.
-      await browser.action.setBadgeBackgroundColor({ tabId: tab.id, color: '#8E1C69' });
+      await browser.action.setBadgeBackgroundColor({ tabId: tab.id, color: '#E5343D' });
       await browser.action.setBadgeText({ tabId: tab.id, text: '×' });
     }
   });

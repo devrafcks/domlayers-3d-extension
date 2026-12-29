@@ -1,17 +1,20 @@
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';
-import { browser } from 'wxt/browser';
 import { parseColorWith } from '../core/color';
-import { compareLayers, contextChain, neighbours } from '../core/explain';
-import { type Extraction, extract } from '../core/extract';
+import { compareLayers, contextChain, culprit, neighbours } from '../core/explain';
+import { type Extraction, extract, type Source } from '../core/extract';
 import { liveSource } from '../core/page';
+import { findProblems, type Problem } from '../core/problems';
+import { cssFor, type Fix, fixesFor, uncutFor } from '../core/repair';
 import { LIMITS, layerGap, nodeLimit } from '../core/settings';
 import type { Layer } from '../core/types';
 import { type Mark, Maquette } from '../view/maquette';
-import { icons, onion } from './art';
 import { h } from './dom';
+import { copyButton, doneCard, fixCard } from './fixcard';
 import { mountFonts } from './fonts';
 import { fill, messages, reasonText } from './i18n';
-import { phrase } from './phrases';
+import { icons, logo } from './icons';
+import { nameOf, phrase, problemText } from './phrases';
+import { live, type Applied, Trial } from './trial';
 
 type Filter = 'all' | 'contexts' | 'raised' | 'clipped';
 
@@ -21,7 +24,18 @@ const TESTS: Record<Filter, (layer: Layer) => boolean> = {
   raised: (l) => l.id === 0 || l.z > 0,
   clipped: (l) => l.id === 0 || l.clippedBy !== null,
 };
+const FILTERS = Object.keys(TESTS) as Filter[];
 const GAP_MAX = 160;
+const PANEL = 360;
+
+/** Conserto valendo na página. Guarda elementos: os ids mudam a cada leitura. */
+interface Running {
+  kind: Fix['kind'];
+  layer: Element;
+  rival: Element;
+  changes: Applied[];
+  css: string;
+}
 
 export interface AppOptions {
   container: HTMLElement;
@@ -31,63 +45,73 @@ export interface AppOptions {
   limit: number;
   gap: number;
   close: () => void;
+  /** Fotografa a aba de novo; quem monta decide como. */
+  takePhoto: () => Promise<string | null>;
 }
 
-/** Monta a maquete no Shadow DOM e devolve a função que desfaz tudo. */
-export function mountApp({ container, host, ctx, photo, limit, gap, close }: AppOptions): () => void {
+/** Monta a interface no Shadow DOM e devolve a função que desfaz tudo. */
+export function mountApp({ container, host, ctx, photo, limit, gap, close, takePhoto }: AppOptions): () => void {
   const m = messages();
   const listeners = new AbortController();
   const { signal } = listeners;
   const unmountFonts = mountFonts();
   const color = parseColorWith();
 
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+
+  let source: Source;
   let model: Extraction;
+  let problems: Problem[] = [];
+  let running: Running[] = [];
+  const trial = new Trial();
   let maquette: Maquette | null = null;
   let filter: Filter = 'all';
   let selected: Layer | null = null;
+  let rival: Layer | null = null;
   let hovered: Layer | null = null;
   let currentGap = gap;
   let run = 0;
 
   // ---------- peças fixas
   const label = h('div', { class: 'label', hidden: true });
-  const heading = h('h2');
-  const body = h('div', { class: 'scroll', tabindex: -1 });
-  const backButton = h('button', { class: 'round', type: 'button', 'aria-label': m.back, title: m.back, hidden: true, onclick: () => select(null) }, icons.back());
-  const side = h('aside', { class: 'side', 'aria-live': 'polite' }, h('div', { class: 'side-head' }, backButton, heading, h('button', { class: 'round', type: 'button', 'aria-label': m.close, title: `${m.close} (Esc)`, onclick: close }, icons.close())), body);
+  const body = h('div', { class: 'scroll', tabindex: -1, 'aria-live': 'polite' });
+  const backButton = h('button', { class: 'back', type: 'button', hidden: true, onclick: () => select(null) }, icons.back(), m.back);
+  const brand = h('span', { style: 'display:flex;align-items:center;gap:8px' }, logo(), 'DOMLayers');
+  const side = h(
+    'aside',
+    { class: 'side' },
+    h('div', { class: 'bar' }, backButton, brand, h('button', { class: 'icon', type: 'button', 'aria-label': m.refresh, title: `${m.refresh} (U)`, onclick: () => void rebuild(true) }, icons.refresh()), h('button', { class: 'icon', type: 'button', 'aria-label': m.close, title: `${m.close} (Esc)`, onclick: close }, icons.close())),
+    body,
+  );
 
   const range = h('input', { type: 'range', min: 0, max: GAP_MAX, step: 1, value: gap, 'aria-label': m.gap });
   range.addEventListener('input', () => setGap(range.valueAsNumber));
   range.addEventListener('change', () => void layerGap.setValue(currentGap));
 
-  const filterChips = (['all', 'contexts', 'raised', 'clipped'] as const).map((name) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(name === 'all'), onclick: () => setFilter(name) }, m[name]));
+  const filterButtons = FILTERS.map((name) => h('button', { class: 'seg', type: 'button', 'aria-pressed': String(name === 'all'), onclick: () => setFilter(name) }, m[name]));
+  const views = (['home', 'top', 'side'] as const).map((name) => h('button', { class: 'seg', type: 'button', 'aria-pressed': String(name === 'home'), onclick: () => look(name) }, m[name]));
+  const tools = h('div', { class: 'tools', role: 'toolbar', 'aria-label': m.views }, h('label', { class: 'ruler' }, m.gap, range), h('fieldset', { 'aria-label': m.views }, ...views));
+  const filters = h('fieldset', { class: 'filters', 'aria-label': m.filters }, ...filterButtons);
+
   const limitSelect = h('select', {}, ...LIMITS.map((n) => h('option', { value: n, selected: n === limit }, String(n))));
   limitSelect.addEventListener('change', () => {
     limit = Number(limitSelect.value);
     void nodeLimit.setValue(limit);
     void rebuild();
   });
-  const tool = (name: 'home' | 'top' | 'side' | 'refresh', key: string, action: () => void) => h('button', { class: 'chip icon', type: 'button', 'aria-label': m[name], title: `${m[name]} (${key})`, onclick: action }, icons[name]());
-  const tools = h(
-    'div',
-    { class: 'tools', role: 'toolbar', 'aria-label': m.title },
-    h('label', { class: 'ruler' }, m.gap, h('span', { class: 'track' }, range)),
-    h('fieldset', { 'aria-label': m.filters }, ...filterChips),
-    h('label', { class: 'limit' }, m.limit, limitSelect),
-    h('fieldset', {}, tool('home', 'R', () => maquette?.view('home')), tool('top', 'T', () => maquette?.view('top')), tool('side', 'S', () => maquette?.view('side')), tool('refresh', 'U', () => void rebuild(true))),
-  );
 
   let canvas = newCanvas();
-  const root = h('div', { class: 'root', tabindex: -1, role: 'dialog', 'aria-modal': 'true', 'aria-label': m.title }, canvas, h('div', { class: 'brand' }, onion(), 'DOMLayers 3D'), label, tools, side);
+  const root = h('div', { class: 'root', tabindex: -1, role: 'dialog', 'aria-modal': 'true', 'aria-label': m.title }, canvas, label, filters, tools, side);
   container.append(root);
 
   // ---------- modelo
   async function build(photoUrl: string | null): Promise<void> {
     const ticket = ++run;
-    model = extract(
-      liveSource((element) => element === host),
-      { limit },
-    );
+    // Quem estava aberto continua aberto: os ids mudam, os elementos não.
+    const [keep, against] = [selected && model.elements[selected.id], rival && model.elements[rival.id]];
+    source = liveSource((element) => element === host);
+    model = extract(source, { limit });
+    problems = findProblems(model.layers);
     const bitmap = photoUrl ? await decode(photoUrl) : null;
     if (signal.aborted || ticket !== run) return bitmap?.close();
     try {
@@ -97,25 +121,47 @@ export function mountApp({ container, host, ctx, photo, limit, gap, close }: App
         photo: bitmap,
         viewport: { width: innerWidth, height: innerHeight },
         gap: currentGap,
-        insets: innerWidth > 900 ? { right: 376, bottom: tools.offsetHeight + 16 } : { right: 0, bottom: innerHeight * 0.38 + tools.offsetHeight + 40 },
+        insets: innerWidth > 900 ? { right: PANEL, bottom: 72 } : { right: 0, bottom: innerHeight * 0.46 + 60 },
         calm: matchMedia('(prefers-reduced-motion: reduce)').matches,
         parseColor: color,
+        theme: dark.matches ? 'dark' : 'light',
+        problems: new Set(problems.map((p) => p.layer)),
         onFrame: placeLabel,
       });
     } catch {
-      root.replaceChildren(h('div', { class: 'failed' }, onion(), m.failed, h('button', { class: 'chip', type: 'button', onclick: close }, m.close)));
+      root.replaceChildren(h('div', { class: 'failed' }, m.failed, h('button', { class: 'button', type: 'button', onclick: close }, m.close)));
       return;
     }
     maquette.setVisible(TESTS[filter]);
-    select(null);
+    press(views, 0);
+    select(layerOf(keep), layerOf(against));
   }
 
-  /** Fotografa de novo a página (com a maquete escondida) e refaz tudo. */
+  function layerOf(element: Element | null | undefined): Layer | null {
+    return element ? (model.layers[model.elements.indexOf(element)] ?? null) : null;
+  }
+
+  /** Aplica o conserto na página de verdade, fotografa e lê tudo outra vez. */
+  function test(fix: Fix, layer: Layer, against: Layer): Promise<void> {
+    const [a, b] = [model.elements[layer.id], model.elements[against.id]];
+    if (!a || !b) return Promise.resolve();
+    const next: Running = { kind: fix.kind, layer: a, rival: b, changes: live(model.elements, fix.changes), css: cssFor(model.layers, fix.changes, m.was) };
+    return runFixes([...running, next]);
+  }
+
+  function runFixes(next: Running[]): Promise<void> {
+    trial.undo();
+    running = next;
+    trial.apply(running.flatMap((r) => r.changes));
+    return rebuild(true);
+  }
+
+  /** Lê a página de novo; com foto nova, a interface some por dois quadros. */
   async function rebuild(newPhoto = false): Promise<void> {
     if (newPhoto) {
       root.style.visibility = 'hidden';
       await frames(2);
-      photo = await browser.runtime.sendMessage({ type: 'photo' }).catch(() => null);
+      photo = await takePhoto();
       root.style.visibility = '';
     }
     if (signal.aborted) return;
@@ -129,7 +175,7 @@ export function mountApp({ container, host, ctx, photo, limit, gap, close }: App
 
   // ---------- interação
   function newCanvas(): HTMLCanvasElement {
-    const element = h('canvas', { tabindex: 0, 'aria-label': `${m.title}. ${m.keys}` });
+    const element = h('canvas', { tabindex: 0, 'aria-label': m.title });
     let pointer: { x: number; y: number } | null = null;
     let request = 0;
     let down: { x: number; y: number } | null = null;
@@ -156,9 +202,18 @@ export function mountApp({ container, host, ctx, photo, limit, gap, close }: App
     maquette?.setGap(currentGap);
   }
 
+  function press(buttons: readonly HTMLElement[], active: number): void {
+    buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === active)));
+  }
+
+  function look(name: 'home' | 'top' | 'side'): void {
+    press(views, ['home', 'top', 'side'].indexOf(name));
+    maquette?.view(name);
+  }
+
   function setFilter(next: Filter): void {
     filter = next;
-    filterChips.forEach((chip, i) => chip.setAttribute('aria-pressed', String((['all', 'contexts', 'raised', 'clipped'] as const)[i] === next)));
+    press(filterButtons, FILTERS.indexOf(next));
     maquette?.setVisible(TESTS[next]);
     if (selected && !TESTS[next](selected)) select(null);
   }
@@ -171,11 +226,25 @@ export function mountApp({ container, host, ctx, photo, limit, gap, close }: App
     paintMarks();
   }
 
-  function select(layer: Layer | null): void {
+  function select(layer: Layer | null, against: Layer | null = null): void {
     selected = layer && layer.id !== 0 ? layer : null;
+    rival = selected && against !== selected ? against : null;
+    if (selected && !rival) {
+      const known = problems.find((p) => p.layer === selected?.id);
+      rival = (known && model.layers[known.rival]) ?? coverOf(selected);
+    }
     hovered = null;
     paintMarks();
     renderSide();
+  }
+
+  function coverOf(layer: Layer): Layer | null {
+    const [first] = neighbours(model.layers, layer, 1).above;
+    return first ? culprit(model.layers, layer, first) : null;
+  }
+
+  function fixOf(layer: Layer): Running | undefined {
+    return running.findLast((r) => r.layer === model.elements[layer.id]);
   }
 
   function paintMarks(): void {
@@ -183,12 +252,12 @@ export function mountApp({ container, host, ctx, photo, limit, gap, close }: App
     if (selected) {
       // A linhagem de contextos continua acesa; o resto apaga.
       for (const owner of contextChain(model.layers, selected)) marks.set(owner.id, 'none');
-      const { above, below } = neighbours(model.layers, selected);
-      for (const layer of [...above, ...below]) marks.set(layer.id, 'none');
+      if (rival) marks.set(rival.id, rival.order > selected.order || selected.clippedBy === rival.id ? 'rival' : 'none');
       marks.set(selected.id, 'selected');
     }
     if (hovered && hovered !== selected) marks.set(hovered.id, 'hover');
-    maquette?.mark(marks, selected ? 'dim' : 'none');
+    // Logo depois de um conserto interessa ver a página inteira, sem nada apagado.
+    maquette?.mark(marks, selected && !fixOf(selected) ? 'dim' : 'none');
     const focus = hovered ?? selected;
     label.hidden = !focus;
     if (focus) label.textContent = focus.zIndex === 'auto' ? focus.label : `${focus.label}  z-index ${focus.zIndex}`;
@@ -208,7 +277,8 @@ export function mountApp({ container, host, ctx, photo, limit, gap, close }: App
     const focused = (root.getRootNode() as ShadowRoot).activeElement;
     const held = focused !== null && (body.contains(focused) || focused === backButton);
     backButton.hidden = !selected;
-    heading.textContent = selected ? selected.label : fill(m.stats, model.layers.filter((l) => l.shown).length, model.levels + 1);
+    backButton.style.marginRight = 'auto';
+    brand.hidden = Boolean(selected);
     body.replaceChildren(...(selected ? detail(selected) : overview()));
     body.scrollTop = 0;
     // O botão clicado acabou de sair da tela: sem isto o foco cai na página e as teclas morrem.
@@ -216,17 +286,51 @@ export function mountApp({ container, host, ctx, photo, limit, gap, close }: App
   }
 
   function overview(): HTMLElement[] {
-    const contexts = model.layers.filter((l) => l.reasons.length > 0 && l.shown && l.id !== 0).slice(0, 120);
+    const { layers } = model;
+    const contexts = layers.filter((l) => l.reasons.length > 0 && l.shown && l.id !== 0).slice(0, 120);
+    const count = problems.length;
+    const stats = fill(m.stats, layers.filter((l) => l.shown).length, model.levels + 1);
+    const key = (name: string, ...keys: string[]) => [h('dt', {}, name), h('dd', {}, ...keys.flatMap((k, i) => [i > 0 && ' ', h('kbd', {}, k)]))];
     return [
-      h('p', {}, m.pickHint, model.dropped > 0 ? ` ${fill(m.dropped, model.dropped)}.` : '', photo ? '' : ` ${m.noPhoto}`),
+      h(
+        'div',
+        { class: 'head' },
+        h('h2', {}, count === 0 ? m.problemsNone : count === 1 ? m.problemsOne : fill(m.problemsMany, count)),
+        count === 0 && h('p', {}, m.problemsNoneLead),
+        h('p', {}, stats + (model.dropped > 0 ? `. ${fill(m.dropped, model.dropped)}.` : ''), photo ? '' : `. ${m.noPhoto}`),
+      ),
+      ...(count > 0 ? [h('ul', { class: 'list problems' }, ...problems.map((p) => h('li', {}, row(layers[p.layer] as Layer, problemText(m, layers, p), 'problem', layers[p.rival]))))] : []),
+      ...running.map((r) => result(r)),
+      ...(running.length > 1 ? [copyButton(m, m.copyAll, () => running.map((r) => r.css).join('\n'))] : []),
       h(
         'ul',
         { class: 'legend' },
-        ...([['r', m.legendRaised], ['c', m.legendContext], ['', m.legendPlain], ['g', m.legendGlass], ['x', m.legendClipped]] as const).map(([kind, text]) => h('li', {}, h('i', { class: kind }), text)),
+        ...([['p', m.legendProblem], ['r', m.legendRaised], ['c', m.legendContext], ['', m.legendPlain]] as const).map(([kind, text]) => h('li', {}, h('i', { class: kind }), text)),
       ),
-      h('section', {}, h('h3', {}, m.contextList), h('p', {}, m.contextLead), h('ul', { class: 'list' }, ...contexts.map((layer) => h('li', {}, row(layer, layer.reasons.map((r) => reasonText(m, r)).join(' · ')))))),
-      h('p', {}, m.keys),
+      fold(m.contextList, contexts.length, count === 0, h('p', { class: 'muted' }, m.contextLead), h('ul', { class: 'list' }, ...contexts.map((layer) => h('li', {}, row(layer, because(layer)))))),
+      fold(
+        m.shortcuts,
+        null,
+        false,
+        h('dl', { class: 'keys' }, ...key(m.keyOrbit, m.drag, m.arrows), ...key(m.keyZoom, m.scroll, '+', '−'), ...key(m.keyGap, '[', ']'), ...key(m.keyViews, 'R', 'T', 'S'), ...key(m.keyRefresh, 'U'), ...key(m.keyClose, 'Esc')),
+        h('label', { class: 'limit' }, m.limit, limitSelect),
+      ),
     ];
+  }
+
+  function fold(title: string, count: number | null, open: boolean, ...children: HTMLElement[]): HTMLElement {
+    return h('details', { open }, h('summary', {}, icons.chevron(), title, count !== null && h('span', {}, String(count))), ...children);
+  }
+
+  const because = (layer: Layer) => layer.reasons.map((r) => reasonText(m, r)).join(' · ');
+
+  /** Confere na página refeita se o conserto fez o que prometeu. */
+  function result(r: Running): HTMLElement {
+    const [layer, against] = [layerOf(r.layer), layerOf(r.rival)];
+    const ok = layer !== null && against !== null && (r.kind === 'uncut' ? layer.clippedBy !== against.id : layer.order > against.order);
+    const names = [layer, against].map((l) => (l ? nameOf(model.layers, l.id) : '?'));
+    const text = fill(!ok ? m.testedFail : r.kind === 'uncut' ? m.testedUncut : m.testedOver, ...names);
+    return doneCard(m, { ok, text, css: r.css, undo: () => void runFixes(running.filter((other) => other !== r)) });
   }
 
   function detail(layer: Layer): HTMLElement[] {
@@ -234,47 +338,59 @@ export function mountApp({ container, host, ctx, photo, limit, gap, close }: App
     const chain = contextChain(layers, layer);
     const near = neighbours(layers, layer, 12);
     const fact = (name: string, value: string) => [h('dt', {}, name), h('dd', {}, value)];
-    const clipper = layer.clippedBy === null ? null : layers[layer.clippedBy];
-    const outside = layer.clippedBy === null && (layer.clip.width < layer.rect.width - 1 || layer.clip.height < layer.rect.height - 1);
+    const clipper = layer.clippedBy === null ? null : (layers[layer.clippedBy] ?? null);
+    const outside = !clipper && (layer.clip.width < layer.rect.width - 1 || layer.clip.height < layer.rect.height - 1);
     const zText = layer.zIndex === 'auto' ? 'auto' : layer.zIgnored ? fill(m.ignored, layer.zIndex) : String(layer.zIndex);
-    const why = (other: Layer) => phrase(m, layers, compareLayers(layers, layer, other)).join(' ');
-    const versus = (list: Layer[]) => h('ul', { class: 'list' }, ...list.map((other) => h('li', {}, row(other, why(other)))));
+    const sentences = (other: Layer) => phrase(m, layers, compareLayers(layers, layer, other));
+    const why = (other: Layer) => sentences(other).join(' ');
+    const applied = running.filter((r) => r.layer === model.elements[layer.id]);
+
+    // O corte só vira assunto principal quando é ele o defeito; carrossel cortado é normal.
+    const cutIsIssue = clipper !== null && (rival === clipper || problems.some((p) => p.layer === layer.id && p.kind === 'clipped'));
+    const over = rival && rival !== clipper && rival.order > layer.order ? rival : coverOf(layer);
+    const verdict = (title: string, ...text: string[]) => h('div', { class: 'verdict' }, h('p', {}, title), ...text.map((t) => h('p', {}, t)));
+    const propose = (fixes: Fix[], against: Layer) => (fixes.length > 0 ? fixCard({ m, layers, fixes, test: (fix) => void test(fix, layer, against) }) : null);
+
+    const cover = over && [
+      verdict(fill(m.behind, nameOf(layers, over.id)), ...(layer.zIgnored ? [fill(m.ignoredWhy, layer.zIndex)] : sentences(over))),
+      propose(fixesFor(source, model, layer, over), over) ?? h('p', { class: 'muted' }, compareLayers(layers, layer, over).why.rule === 'topLayer' ? m.fixTop : m.fixNone),
+    ];
+    const cut = cutIsIssue && clipper ? [verdict(fill(m.cut, nameOf(layers, clipper.id)), fill(m.clippedWhy, nameOf(layers, clipper.id))), propose(uncutFor(source, model, layer), clipper)] : null;
+    const issues = [cut, cover].filter((group) => group !== null);
 
     // Dez filhos do mesmo culpado dariam dez vezes a mesma frase.
-    const distinct = (list: Layer[]) => {
-      const seen = new Set<string>();
+    const distinct = (list: Layer[], skip: string | null) => {
+      const seen = new Set<string>(skip ? [skip] : []);
       return list.filter((other) => !seen.has(why(other)) && seen.add(why(other))).slice(0, 3);
     };
-    const above = distinct(near.above);
-    const below = distinct(near.below);
+    const versus = (title: string, list: Layer[]) => (list.length > 0 ? [h('section', {}, h('h3', {}, title), h('ul', { class: 'list' }, ...list.map((other) => h('li', {}, row(other, why(other))))))] : []);
 
     return [
-      h('code', {}, layer.selector),
-      h('dl', {}, ...fact(m.zIndex, zText), ...fact(m.position, layer.position), ...fact(m.size, `${Math.round(layer.rect.width)} × ${Math.round(layer.rect.height)} px`), ...fact(m.floor, String(layer.level))),
-      ...(layer.zIgnored && layer.zIndex !== 'auto' ? [h('p', { class: 'tip bad' }, fill(m.ignoredWhy, layer.zIndex))] : []),
-      ...(clipper ? [h('p', { class: 'tip bad' }, fill(m.clippedWhy, clipper.label || clipper.tag))] : outside ? [h('p', { class: 'tip' }, m.clippedWindow)] : []),
-      ...(above.length > 0 ? [h('section', {}, h('h3', {}, m.above), versus(above))] : []),
-      ...(below.length > 0 ? [h('section', {}, h('h3', {}, m.below), versus(below))] : []),
-      ...(above.length + below.length === 0 ? [h('p', {}, m.alone)] : []),
+      h('div', { class: 'head' }, h('h2', {}, layer.label), layer.selector !== layer.label && h('code', {}, layer.selector)),
+      ...applied.map((r) => result(r)),
+      ...(issues.length > 0 ? issues.flatMap((group) => group.filter((e) => e !== null)) : applied.length > 0 ? [] : [verdict(m.free, ...(outside ? [m.clippedWindow] : []))]),
+      h('dl', {}, ...fact(m.zIndex, zText), ...fact(m.position, layer.position), ...fact(m.size, `${Math.round(layer.rect.width)} × ${Math.round(layer.rect.height)}`), ...fact(m.floor, String(layer.level))),
+      ...versus(m.above, distinct(near.above, over && why(over))),
+      ...versus(m.below, distinct(near.below, null)),
       h(
         'section',
         {},
         h('h3', {}, m.chain),
-        h('p', {}, m.chainLead),
-        h('ol', { class: 'list chain' }, ...(layer.reasons.length > 0 ? [layer, ...chain] : chain).map((owner) => h('li', {}, row(owner, owner.reasons.map((r) => reasonText(m, r)).join(' · '))))),
+        h('p', { class: 'muted' }, m.chainLead),
+        h('ol', { class: 'list chain' }, ...(layer.reasons.length > 0 ? [layer, ...chain] : chain).map((owner) => h('li', {}, row(owner, because(owner))))),
       ),
     ];
   }
 
-  function row(layer: Layer, text: string): HTMLElement {
+  function row(layer: Layer, text: string, kind = layer.z > 0 ? 'raised' : layer.reasons.length > 0 ? 'context' : '', against: Layer | null = null): HTMLElement {
     return h(
       'button',
       {
-        class: `row ${layer.z > 0 ? 'raised' : layer.reasons.length > 0 ? 'context' : ''}`,
+        class: `row ${kind}`,
         type: 'button',
         onclick: () => {
           if (filter !== 'all' && !TESTS[filter](layer)) setFilter('all');
-          select(layer);
+          select(layer, against);
         },
         onpointerenter: () => hover(layer),
         onpointerleave: () => hover(null),
@@ -302,9 +418,9 @@ export function mountApp({ container, host, ctx, photo, limit, gap, close }: App
       '+': () => maquette?.zoom(0.88),
       '=': () => maquette?.zoom(0.88),
       '-': () => maquette?.zoom(1.14),
-      r: () => maquette?.view('home'),
-      t: () => maquette?.view('top'),
-      s: () => maquette?.view('side'),
+      r: () => look('home'),
+      t: () => look('top'),
+      s: () => look('side'),
       u: () => void rebuild(true),
     };
     if (target === canvas || target === root) {
@@ -320,7 +436,7 @@ export function mountApp({ container, host, ctx, photo, limit, gap, close }: App
   });
 
   function trapFocus(event: KeyboardEvent): void {
-    const stops = [...root.querySelectorAll<HTMLElement>('canvas, button:not([hidden]), input, select')];
+    const stops = [...root.querySelectorAll<HTMLElement>('canvas, button, input, select, summary')].filter((stop) => stop.checkVisibility());
     const first = stops[0];
     const last = stops[stops.length - 1];
     const active = host.shadowRoot?.activeElement;
@@ -329,6 +445,8 @@ export function mountApp({ container, host, ctx, photo, limit, gap, close }: App
       (event.shiftKey ? last : first)?.focus();
     }
   }
+
+  dark.addEventListener('change', () => maquette?.setTheme(dark.matches ? 'dark' : 'light'), { signal });
 
   let resizing: ReturnType<typeof setTimeout> | undefined;
   addEventListener(
@@ -349,6 +467,7 @@ export function mountApp({ container, host, ctx, photo, limit, gap, close }: App
     clearTimeout(resizing);
     maquette?.dispose();
     maquette = null;
+    trial.undo();
     unmountFonts();
   };
   ctx.onInvalidated(stop);

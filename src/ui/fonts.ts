@@ -1,27 +1,13 @@
-import body from '@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-400-normal.woff2?inline';
-import strong from '@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-700-normal.woff2?inline';
-import display from '@fontsource/grandstander/files/grandstander-latin-800-normal.woff2?inline';
+import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?inline';
 
 /**
- * Fontes embutidas como bytes: não passam pela CSP da página nem pela rede.
- * @font-face não vale dentro de Shadow DOM, por isso entram em document.fonts
- * com nome próprio e saem no fechamento.
+ * Fonte embutida como bytes: não passa pela CSP da página nem pela rede.
+ * @font-face não vale dentro de Shadow DOM, por isso ela entra em document.fonts
+ * com nome próprio e sai no fechamento.
  */
 export function mountFonts(): () => void {
-  const faces = [
-    new FontFace('DOMLayers Grandstander', bytes(display), { weight: '800' }),
-    new FontFace('DOMLayers Atkinson', bytes(body), { weight: '400' }),
-    new FontFace('DOMLayers Atkinson', bytes(strong), { weight: '700' }),
-  ];
-  for (const face of faces) {
-    document.fonts.add(face);
-    face.load().catch(() => undefined);
-  }
-  return () => {
-    for (const face of faces) document.fonts.delete(face);
-  };
-}
-
-function bytes(dataUrl: string): ArrayBuffer {
-  return Uint8Array.from(atob(dataUrl.slice(dataUrl.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer;
+  const face = new FontFace('DOMLayers Inter', Uint8Array.from(atob(inter.slice(inter.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer, { weight: '100 900' });
+  document.fonts.add(face);
+  face.load().catch(() => undefined);
+  return () => void document.fonts.delete(face);
 }
