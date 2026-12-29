@@ -57,3 +57,32 @@ export async function capture(page: Page, name: string, title: string, shot: Buf
   await sharp(shot).webp({ quality: 88 }).toFile(`site/public/telas/${name}.webp`);
   await poster(page, `${OUT}/${name}.png`, [1280, 800], `<main class="shot"><h1>${title}</h1><img src="${dataUrl(shot)}" width="${SHOT.width}" height="${SHOT.height}"></main>`);
 }
+
+/** Filme curto para o README. Cada quadro dura o tempo real que levou, então o ritmo é o de verdade. */
+export class Reel {
+  readonly #frames: Buffer[] = [];
+  readonly #delays: number[] = [];
+
+  async add(shot: Buffer, ms: number): Promise<void> {
+    this.#frames.push(await sharp(shot).resize(760).png().toBuffer());
+    this.#delays.push(Math.round(ms));
+  }
+
+  async roll(page: Page, ms: number): Promise<void> {
+    const shots: [Buffer, number][] = [];
+    for (let left = ms; left > 0; ) {
+      const begin = performance.now();
+      const shot = await page.screenshot({ type: 'jpeg', quality: 92 });
+      await page.waitForTimeout(Math.max(0, 90 - (performance.now() - begin)));
+      const spent = performance.now() - begin;
+      shots.push([shot, spent]);
+      left -= spent;
+    }
+    for (const [shot, spent] of shots) await this.add(shot, spent);
+  }
+
+  async save(): Promise<void> {
+    await mkdir('docs/media', { recursive: true });
+    await sharp(this.#frames, { join: { animated: true } }).gif({ delay: this.#delays, loop: 0, colours: 128, effort: 7, interFrameMaxError: 6 }).toFile('docs/media/demo.gif');
+  }
+}
