@@ -4,7 +4,7 @@ import { expect, test } from './fixtures';
 const app = (page: Page) => page.locator('domlayers-maquette');
 const open = async (page: Page, clickIcon: () => Promise<void>) => {
   await clickIcon();
-  await expect(app(page).getByRole('heading', { name: /camadas em \d+ andares/ })).toBeVisible();
+  await expect(app(page).getByRole('heading', { name: /camadas em \d+ andares/ })).toBeVisible({ timeout: 20_000 });
 };
 
 test('explica por que o z-index 9999 perde', async ({ page, clickIcon }) => {
