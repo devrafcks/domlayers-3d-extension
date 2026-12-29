@@ -1,4 +1,4 @@
-import { cpSync } from 'node:fs';
+import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { REPO, STORE_URL } from './src/links';
@@ -18,14 +18,27 @@ export default defineConfig({
     emptyOutDir: true,
     target: 'es2023',
     chunkSizeWarningLimit: 900,
-    rolldownOptions: { input: ['index.html', 'privacidade.html', 'termos.html', '404.html'].map(at) },
+    rolldownOptions: {
+      input: { index: at('index.html'), privacidade: at('privacidade.html'), termos: at('termos.html'), lost: at('404.html'), live: at('src/live.ts') },
+      output: { entryFileNames: (chunk) => (chunk.name === 'live' ? 'live.js' : 'assets/[name]-[hash].js') },
+    },
   },
   plugins: [
-    { name: 'playground', apply: 'build', closeBundle: () => cpSync(at('../demo'), at('../site-dist/demo'), { recursive: true }) },
+    {
+      // A página de teste vai para o site com a interface da extensão ligada nela.
+      name: 'demo',
+      apply: 'build',
+      closeBundle: () => {
+        cpSync(at('../demo/fonts'), at('../site-dist/demo/fonts'), { recursive: true });
+        const page = readFileSync(at('../demo/playground.html'), 'utf8').replace('url(fonts/', 'url(demo/fonts/').replace('</head>', '<meta name="robots" content="noindex">\n<link rel="icon" href="favicon.svg">\n<script type="module" src="live.js"></script>\n</head>');
+        writeFileSync(at('../site-dist/demo.html'), page);
+      },
+    },
     {
       name: 'links',
       transformIndexHtml: (html) =>
         html
+          .replace(STORE_URL ? /<!--manual-->[\s\S]*?<!--\/manual-->/ : /<!--store-->[\s\S]*?<!--\/store-->/, '')
           .replaceAll('{{install}}', STORE_URL || `${REPO}/releases/latest`)
           .replaceAll('{{repo}}', REPO)
           .replaceAll('{{site}}', process.env['SITE_URL'] ?? '')
