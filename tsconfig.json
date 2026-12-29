@@ -9,6 +9,7 @@
     "noUnusedParameters": true,
     "exactOptionalPropertyTypes": false,
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "resolveJsonModule": true,
     "skipLibCheck": true
   }
 }

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DOMLayers 3D: veja por que o z-index não funciona</title>
+<meta name="description" content="Extensão gratuita e de código aberto que transforma qualquer página numa maquete 3D e explica, em português claro, por que uma camada cobre a outra.">
+<meta name="theme-color" content="#0B6B5A">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="DOMLayers 3D: veja por que o z-index não funciona">
+<meta property="og:description" content="Descasque qualquer página numa maquete 3D e descubra quem está cobrindo quem.">
+<meta property="og:image" content="{{site}}/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/src/style.css">
+<script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<svg width="0" height="0" class="defs" aria-hidden="true">
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="onion" viewBox="0 0 120 128"><g stroke="#2B0B26" stroke-width="5" stroke-linejoin="round"><path d="M52 34c-4-12-14-18-22-20 12-4 22 0 28 8 0-9 5-17 13-20-2 10-1 16 0 21 6-7 14-9 22-7-12 5-18 11-22 19z" fill="#8FD14F"/><path d="M60 30c10 8 48 22 48 54 0 24-20 38-48 38S12 108 12 84c0-32 38-46 48-54z" fill="#E04FA6"/></g><path d="M60 36c-22 14-34 28-34 48 0 18 8 28 18 33M60 36c22 14 34 28 34 48 0 18-8 28-18 33" fill="none" stroke="#FFC4E8" stroke-width="4" stroke-linecap="round"/><circle cx="44" cy="80" r="5.5" fill="#2B0B26"/><circle cx="76" cy="80" r="5.5" fill="#2B0B26"/><path d="M52 92c5 6 11 6 16 0" fill="none" stroke="#2B0B26" stroke-width="4" stroke-linecap="round"/></symbol>
+</svg>
+<div class="ruler" aria-hidden="true"><span id="ruler-mark">0</span></div>
+
+<header class="nav">
+  <a class="brand" href="#topo" aria-label="DOMLayers 3D, início"><svg viewBox="0 0 120 128"><use href="#onion"/></svg>DOMLayers 3D</a>
+  <nav aria-label="Principal"><a href="#laboratorio">Laboratório</a><a href="#casos">Casos</a><a href="#instalar">Instalar</a><a href="#perguntas">Perguntas</a></nav>
+  <a class="button small" href="{{install}}">Instalar</a>
+</header>
+
+<main id="conteudo">
+<section class="story" id="topo">
+  <div class="stage">
+    <canvas id="model" aria-label="Maquete 3D de uma página de feira. Arraste para girar." role="img"></canvas>
+    <img class="flat" id="flat" src="/feira.jpg" width="1920" height="1200" alt="" hidden>
+    <div class="chapters" id="chapters">
+      <article class="on first"><h1>Descasque qualquer página</h1><p>O DOMLayers 3D levanta cada camada do site numa maquete e conta por que uma cobre a outra.</p><div class="actions"><a class="button" href="{{install}}">Instalar de graça</a><a class="button paper" href="{{repo}}">Ver o código</a></div><p class="browsers">Chrome, Edge, Brave, Opera e Firefox 140+</p></article>
+      <article><h2>Por cima, parece tudo plano</h2><p>É assim que você vê a página. A etiqueta de preço está aí, com <code>z-index: 9999</code>. Achou?</p></article>
+      <article><h2>De lado, é um prédio</h2><p>Cada elemento sobe até o andar em que o navegador o pinta. A ordem é a do Chromium, conferida ponto a ponto em testes.</p></article>
+      <article><h2>Só as caixas fechadas</h2><p>Um contexto de empilhamento é uma caixa lacrada: o z-index de dentro não disputa com o de fora. Ficam só elas.</p></article>
+      <article><h2>Pronto, achamos a etiqueta</h2><p id="verdict"></p></article>
+      <article><h2>Conserte no lugar certo</h2><p>Não era a etiqueta que precisava de um número maior. Era o caixote dela.</p><pre class="fix"><code>.caixote-tomate {
+<del>  z-index: 1;</del>
+<ins>  z-index: 3;</ins>
+}</code></pre></article>
+    </div>
+    <div class="tag" id="tag" aria-hidden="true"><span>#price<b>z-index: 9999</b></span></div>
+    <figure class="photos" id="photos"><div><img src="/antes.jpg" width="840" height="606" alt="Antes: o caixote verde cobre a etiqueta de preço" loading="lazy"><img class="after" src="/depois.jpg" width="840" height="606" alt="Depois: a etiqueta de sete reais aparece por cima" loading="lazy"></div></figure>
+    <div class="floors" id="floors" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+</section>
+
+<section class="lab" id="laboratorio">
+  <div class="card lab-copy"><h2 class="big">Qual destas regras prende o menu?</h2><p>O menu tem <code>z-index: 999</code>. O aviso laranja tem só <code>1</code>. Ligue uma regra no pai do menu e veja o que acontece, com CSS de verdade.</p><div class="switches" id="switches"></div></div>
+  <div class="bench">
+    <div class="bench-stage"><div class="parent" id="parent"><span class="tagname">.cabecalho</span><div class="menu" id="menu"><b>Menu</b><span>Frutas</span><span>Verduras</span><span>Temperos</span></div></div><div class="notice" id="notice">Aviso, z-index: 1</div></div>
+    <p class="speech" id="speech" role="status"></p>
+  </div>
+</section>
+
+<section class="cases" id="casos">
+  <div class="cases-head"><h2 class="big">Casos de fazer chorar</h2><div class="arrows"><button type="button" id="prev" aria-label="Casos anteriores"><svg class="flip"><use href="#arrow"/></svg></button><button type="button" id="next" aria-label="Próximos casos"><svg><use href="#arrow"/></svg></button></div></div>
+  <ul class="rail" id="rail" tabindex="0" aria-label="Problemas comuns de empilhamento">
+    <li class="polaroid"><div class="iso" aria-hidden="true"><i style="--l:0;--c:#BDE7F5"></i><i class="half" style="--l:1;--c:#8E1C69"></i><i class="wide" style="--l:2;--c:#FF7A1A"></i></div><h3>Menu atrás do vídeo</h3><p>O cabeçalho ganhou <code>opacity: .99</code> e virou caixa fechada.</p></li>
+    <li class="polaroid"><div class="iso" aria-hidden="true"><i style="--l:0;--c:#FFF6DC"></i><i class="cut" style="--l:1;--c:#177245"></i><i class="tip" style="--l:2;--c:#FFC928"></i></div><h3>Dica cortada ao meio</h3><p>O pai tem <code>overflow: hidden</code>. A maquete mostra o pedaço perdido em listras.</p></li>
+    <li class="polaroid"><div class="iso" aria-hidden="true"><i style="--l:0;--c:#F4C6DE"></i><i class="wide" style="--l:1;--c:#0B6B5A"></i><i class="half" style="--l:2;--c:#FFF6DC"></i></div><h3>Janela presa no cartão</h3><p>Um <code>transform</code> no pai prende até <code>position: fixed</code>.</p></li>
+    <li class="polaroid"><div class="iso" aria-hidden="true"><i style="--l:0;--c:#BDE7F5"></i><i class="tip" style="--l:1;--c:#E8402A"></i><i class="wide" style="--l:2;--c:#8E1C69"></i></div><h3>O número que não vale nada</h3><p><code>z-index: 50</code> num elemento <code>static</code>. O inspetor avisa: ignorado.</p></li>
+    <li class="polaroid"><div class="iso" aria-hidden="true"><i style="--l:0;--c:#FFC928"></i><i class="half" style="--l:1;--c:#177245"></i><i class="half off" style="--l:2;--c:#E8402A"></i></div><h3>Empate técnico</h3><p>Mesmo z-index nos dois. Ganha quem vem depois no HTML.</p></li>
+    <li class="polaroid"><div class="iso" aria-hidden="true"><i style="--l:0;--c:#FFF6DC"></i><i class="wide" style="--l:1;--c:#8E1C69"></i><i class="tip" style="--l:3;--c:#8FD14F"></i></div><h3>Acima de qualquer número</h3><p><code>dialog</code> e popover vivem na camada superior. Nem 2147483647 alcança.</p></li>
+  </ul>
+</section>
+
+<section class="bench2">
+  <div class="steel"><h2 class="big">Feita para página grande</h2><p>Todas as placas saem num punhado de chamadas para a placa de vídeo. Parada, a maquete não desenha nada. Ao fechar, a memória volta.</p></div>
+  <ul class="facts">
+    <li><b>3.000</b><span>camadas é o maior limite que você pode escolher</span></li>
+    <li><b>0,9 s</b><span>para levantar uma página de 2 mil elementos no nosso teste</span></li>
+    <li><b>40</b><span>regras de contexto conferidas contra o navegador</span></li>
+  </ul>
+  <div class="keyboard"><kbd>T</kbd><span>de cima</span><kbd>S</kbd><span>de lado</span><kbd>R</kbd><span>vista padrão</span><kbd>[</kbd><kbd>]</kbd><span>aperta e abre as camadas</span><kbd>Esc</kbd><span>fecha</span></div>
+</section>
+
+<section class="install" id="instalar">
+  <h2 class="big">Monte a sua em três movimentos</h2>
+  <ol>
+    <li data-enter="lay"><div class="pic a"><svg viewBox="0 0 120 128" aria-hidden="true"><use href="#onion"/></svg></div><h3>Instale</h3><p>Pela loja do navegador ou pelo pacote no GitHub.</p></li>
+    <li data-enter="lay"><div class="pic b" aria-hidden="true"><kbd>Alt</kbd><kbd>L</kbd></div><h3>Levante a página</h3><p>Clique no ícone ou use o atalho. A página se inclina e as camadas sobem.</p></li>
+    <li data-enter="lay"><div class="pic c" aria-hidden="true"><span class="pin">.preco</span></div><h3>Clique numa placa</h3><p>Leia quem cobre, quem é coberto e o motivo. Esc fecha e devolve a página como estava.</p></li>
+  </ol>
+</section>
+
+<section class="card private" id="privacidade">
+  <h2 class="big">A foto da página nunca sai da mesa</h2>
+  <div class="perm"><p>Para estampar as placas, a extensão fotografa a aba em que você clicou. A foto fica só na memória e some quando você fecha. Não há servidor, conta nem métrica.</p>
+  <dl><div><dt><code>activeTab</code></dt><dd>Ver e fotografar a aba em que você clicou, e só ela.</dd></div><div><dt><code>scripting</code></dt><dd>Montar a maquete nessa aba.</dd></div><div><dt><code>storage</code></dt><dd>Lembrar o espaçamento e o limite de camadas.</dd></div></dl>
+  <a class="link" href="/privacidade.html">Ler a política de privacidade</a></div>
+</section>
+
+<section class="faq" id="perguntas">
+  <h2 class="big">Perguntas de bancada</h2>
+  <div class="faq-grid">
+    <div class="answers">
+      <details name="faq" open><summary>O que é um contexto de empilhamento?</summary><p>Um grupo de elementos que o navegador pinta de uma vez, como uma folha só. O z-index organiza quem está dentro do grupo. Para fora, conta apenas o z-index do dono.</p></details>
+      <details name="faq"><summary>Por que a maquete mostra só o que está na tela?</summary><p>Porque a estampa vem da foto da parte visível. Role a página, abra de novo e a maquete sai daquele trecho.</p></details>
+      <details name="faq"><summary>O que ela não mostra?</summary><p>O interior de iframes, Shadow DOM fechado e pseudo-elementos como camadas separadas. Partes cobertas aparecem em cor lisa, porque a foto não tem como vê-las.</p></details>
+      <details name="faq"><summary>Minha página tem milhares de elementos. Trava?</summary><p>O limite padrão é de 800 camadas, e dá para ir até 3.000. Os contextos de empilhamento têm prioridade, e o painel avisa quantas ficaram de fora.</p></details>
+      <details name="faq"><summary>É pago?</summary><p>Não. O código é aberto, sob licença MIT.</p></details>
+    </div>
+    <aside class="card contact"><svg viewBox="0 0 120 128" aria-hidden="true"><use href="#onion"/></svg><h3>Um caso que nem ela explicou?</h3><p>Mande o endereço e o que você esperava ver por cima.</p><a class="button small" href="{{repo}}/issues">Abrir no GitHub</a></aside>
+  </div>
+</section>
+
+<section class="finale" id="final">
+  <h2>Chega de chorar por z-index</h2>
+  <a class="button" href="{{install}}">Instalar o DOMLayers 3D</a>
+  <div class="peel" id="peel" aria-hidden="true"></div>
+</section>
+</main>
+
+<footer class="foot">
+  <p><strong>DOMLayers 3D</strong> é software livre sob licença MIT.</p>
+  <nav aria-label="Rodapé"><a href="{{repo}}">GitHub</a><a href="/privacidade.html">Privacidade</a><a href="/termos.html">Termos</a><a href="{{repo}}/blob/main/CHANGELOG.md">Novidades</a></nav>
+</footer>
+</body>
+</html>

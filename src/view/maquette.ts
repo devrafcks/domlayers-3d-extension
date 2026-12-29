@@ -41,6 +41,8 @@ export interface MaquetteOptions {
   /** Faixas da tela ocupadas pela interface: a maquete se centraliza no que sobra. */
   insets: { right: number; bottom: number };
   calm: boolean;
+  /** Dentro de uma página que rola: sem base própria e sem capturar roda e toque. */
+  embedded?: boolean;
   parseColor: (css: string) => [number, number, number];
   /** Chamado depois de cada quadro desenhado (para reposicionar a etiqueta HTML). */
   onFrame: () => void;
@@ -124,6 +126,7 @@ export class Maquette {
       mesh.frustumCulled = false;
       mesh.renderOrder = i;
     });
+    mat.visible = !options.embedded;
     this.#scene.add(mat, ...meshes);
     this.#disposables.push(texture, cover, boards, sheet, solid, glass, shadow, matShape, matInk);
 
@@ -134,6 +137,11 @@ export class Maquette {
     this.#controls.minDistance = 160;
     this.#controls.maxDistance = 9000;
     this.#controls.zoomToCursor = true;
+    if (options.embedded) {
+      this.#controls.enableZoom = false;
+      this.#controls.enablePan = false;
+      canvas.style.touchAction = 'pan-y';
+    }
     this.#controls.addEventListener('change', this.invalidate);
 
     this.#distance = viewport.height / 2 / Math.tan((FOV * Math.PI) / 360);
@@ -164,6 +172,16 @@ export class Maquette {
   view(name: 'top' | 'side' | 'home'): void {
     const to = name === 'top' ? new Spherical(this.#home * 1.12, 1e-4, 0) : name === 'side' ? new Spherical(this.#home * 1.5, Math.PI * 0.485, 0) : new Spherical(this.#home * 1.32, VIEW.phi, VIEW.theta);
     this.#moveTo(to, this.#gap, new Vector3(0, name === 'side' ? 120 : 40, 0), this.options.calm ? 0 : 650);
+  }
+
+  /** Posição exata, sem animação: usada por quem rege a câmera de fora (a rolagem). */
+  pose({ zoom, phi, theta, gap, height = 40, x = 0 }: { zoom: number; phi: number; theta: number; gap: number; height?: number; x?: number }): void {
+    this.#tween = null;
+    this.#controls.enabled = true;
+    this.#applyGap(gap);
+    this.#frameTo(1);
+    this.#place(new Spherical(this.#home / zoom, Math.max(1e-4, phi), theta), new Vector3(x, height, 0));
+    this.invalidate();
   }
 
   orbit(theta: number, phi: number): void {
@@ -206,6 +224,12 @@ export class Maquette {
     const box = this.options.canvas.getBoundingClientRect();
     const p = new Vector3(layer.rect.x + layer.rect.width / 2 - width / 2, this.#height(layer.level), layer.rect.y - height / 2).project(this.#camera);
     return { x: box.left + ((p.x + 1) / 2) * box.width, y: box.top + ((1 - p.y) / 2) * box.height };
+  }
+
+  /** Muda a área livre da tela sem refazer a maquete. */
+  reframe(insets: { right: number; bottom: number }): void {
+    this.options.insets = insets;
+    this.resize();
   }
 
   isVisible(id: number): boolean {

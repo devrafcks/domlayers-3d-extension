@@ -24,7 +24,11 @@
     "test:e2e": "playwright test",
     "playground": "node scripts/serve.mjs",
     "icons": "node scripts/icons.mjs",
+    "site:snapshot": "node scripts/site-snapshot.mjs",
     "store:images": "node scripts/store-images.mjs",
+    "site": "vite site",
+    "site:build": "vite build site",
+    "assets": "node scripts/site-assets.mjs",
     "postinstall": "wxt prepare"
   },
   "devDependencies": {
