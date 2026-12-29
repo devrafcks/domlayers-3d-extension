@@ -57,7 +57,7 @@ test('as regras de contexto batem com o Chromium', async ({ page }) => {
 
 test('a ordem de pintura bate com elementsFromPoint em toda a página', async ({ page }) => {
   await injectCore(page);
-  await page.locator('#heap-btn').click();
+  await page.locator('#more').click();
   for (const scroll of [0, 500, 1400]) {
     await page.evaluate((y) => scrollTo(0, y), scroll);
     const { pairs, wrong } = await page.evaluate(() => {

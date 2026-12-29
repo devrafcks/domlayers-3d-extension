@@ -3,102 +3,117 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Feira da Dona Cebola, playground do DOMLayers 3D</title>
+<title>Balcão: vendas</title>
+<!-- Página de teste do DOMLayers: um painel comum, com quatro bugs de empilhamento de propósito. -->
 <style>
-@font-face { font-family:Grandstander; src:url(fonts/grandstander-latin-800-normal.woff2); font-weight:800; }
-@font-face { font-family:Atkinson; src:url(fonts/atkinson-hyperlegible-latin-400-normal.woff2); font-weight:400; }
-@font-face { font-family:Atkinson; src:url(fonts/atkinson-hyperlegible-latin-700-normal.woff2); font-weight:700; }
-:root { --sun:#FFC928; --tomato:#E8402A; --leaf:#177245; --onion:#A02578; --cream:#FFF6DC; --ink:#2B0B26; --sky:#BDE7F5; }
-* { box-sizing:border-box; }
-body { margin:0; background:var(--sky); color:var(--ink); font:400 17px/1.45 Atkinson,sans-serif; }
-h1,h2,h3 { font-family:Grandstander,sans-serif; font-weight:800; margin:0; line-height:1.02; text-wrap:balance; }
-p { margin:0; max-width:60ch; }
-button { font:700 17px Atkinson,sans-serif; cursor:pointer; border:0; border-radius:10px; padding:11px 18px; background:var(--onion); color:#fff; }
-:focus-visible { outline:4px solid var(--ink); outline-offset:3px; }
-.awning { position:sticky; top:0; z-index:10; background:repeating-linear-gradient(90deg,var(--tomato) 0 56px,#fff 56px 112px); height:74px; display:flex; align-items:center; justify-content:space-between; padding:0 clamp(16px,4vw,56px); border-bottom:6px solid var(--ink); }
-.awning .sign { background:var(--sun); border:4px solid var(--ink); border-radius:12px; padding:9px 18px 5px; font:800 25px/1 Grandstander,sans-serif; }
-.awning nav { display:flex; gap:8px; } .awning nav a { background:var(--ink); color:#fff; text-decoration:none; padding:8px 14px; border-radius:9px; font-weight:700; }
-.hero { position:relative; display:grid; grid-template-columns:1.05fr .95fr; gap:32px; padding:44px clamp(16px,4vw,56px) 56px; min-height:520px; align-items:center; }
-.hero h1 { font-size:clamp(46px,6.4vw,86px); letter-spacing:-.02em; }
-.hero .copy { display:grid; gap:18px; justify-items:start; }
-.stall { position:relative; height:400px; }
-.crate { position:absolute; border:5px solid var(--ink); border-radius:16px; }
-.crate svg { position:absolute; }
-.c1 { left:0; top:120px; width:58%; height:230px; background:#D9914A; z-index:1; }
-.c2 { left:38%; top:64px; width:56%; height:210px; background:var(--leaf); z-index:2; }
-.c3 { left:22%; top:236px; width:52%; height:140px; background:var(--sun); z-index:3; }
-.back { position:absolute; inset:0 4% 20px 6%; background:var(--cream); border-radius:40px; z-index:-1; }
-.veg { width:110px; }
-/* O clássico: z-index 9999 preso num pai com z-index 1. */
-.price { position:absolute; right:-54px; top:-42px; z-index:9999; background:var(--tomato); color:#fff; border:5px solid var(--ink); border-radius:50%; width:128px; height:128px; display:grid; place-content:center; text-align:center; font:800 29px/1 Grandstander,sans-serif; transform:rotate(-9deg); }
-.row { display:grid; grid-template-columns:repeat(4,1fr); gap:22px; padding:8px clamp(16px,4vw,56px) 40px; }
-.card { background:var(--cream); border-radius:18px; padding:20px; display:grid; gap:10px; align-content:start; min-height:236px; }
-.card h3 { font-size:24px; }
-.demo { position:relative; height:104px; border-radius:12px; background:#F0DDB0; }
-.chip { position:absolute; padding:8px 13px; border-radius:9px; color:#fff; font-weight:700; background:var(--onion); }
-.cutter { overflow:hidden; } .cutter .long { position:absolute; left:22px; top:34px; width:150%; height:38px; background:var(--leaf); color:#fff; border-radius:9px; padding:7px 14px; font-weight:700; white-space:nowrap; }
-.more { background:var(--leaf); color:#fff; padding:48px clamp(16px,4vw,56px) 64px; display:grid; gap:20px; justify-items:start; }
-.more h2 { font-size:42px; } .more .buttons { display:flex; flex-wrap:wrap; gap:12px; } .more button { background:var(--sun); color:var(--ink); }
-.heap { display:flex; flex-wrap:wrap; gap:4px; width:100%; } .heap span { font-size:12px; background:#0f5633; border-radius:5px; padding:3px 7px; }
-.cart { position:fixed; right:24px; bottom:22px; z-index:50; border:4px solid var(--ink); background:var(--sun); color:var(--ink); border-radius:40px; padding:13px 22px; }
-dialog { border:5px solid var(--ink); border-radius:18px; padding:26px; background:var(--cream); color:inherit; max-width:420px; } dialog::backdrop { background:#2B0B2699; }
-[popover] { border:4px solid var(--ink); border-radius:12px; padding:16px; background:#fff; }
-@media (max-width:1000px) { .hero { grid-template-columns:1fr; } .row { grid-template-columns:1fr 1fr; } }
+@font-face { font-family:Inter; src:url(fonts/inter.woff2) format('woff2'); font-weight:100 900; }
+* { box-sizing:border-box; margin:0; }
+:root { --ink:#1C1C1F; --muted:#6B6B76; --line:#E6E6EA; --soft:#F6F8F9; --green:#0F7B4F; --brand:#0F9D63; }
+html { background:var(--soft); }
+body { font:400 14px/1.45 Inter,system-ui,sans-serif; color:var(--ink); min-height:100vh; -webkit-font-smoothing:antialiased; }
+button { font:inherit; color:inherit; cursor:pointer; }
+a { color:inherit; text-decoration:none; }
+#nav { position:fixed; inset:0 auto 0 0; width:208px; padding:18px 12px; background:#fff; border-right:1px solid var(--line); }
+#nav b { display:flex; align-items:center; gap:9px; padding:0 10px 20px; font-size:16px; letter-spacing:-.01em; }
+#nav b::before { content:''; width:22px; height:22px; border-radius:7px; background:var(--brand); box-shadow:inset 0 -8px 0 #ffffff40; }
+#nav a { display:flex; justify-content:space-between; padding:8px 10px; border-radius:8px; color:var(--muted); font-weight:500; }
+#nav a[aria-current] { background:var(--soft); color:var(--ink); }
+#nav small { font-size:12px; font-variant-numeric:tabular-nums; }
+#top { position:sticky; top:0; z-index:10; margin-left:208px; height:56px; display:flex; align-items:center; gap:14px; padding:0 28px; background:#fff; border-bottom:1px solid var(--line); }
+#search { flex:1; max-width:340px; padding:7px 12px; border-radius:8px; background:var(--soft); color:var(--muted); }
+.who { margin-left:auto; display:flex; align-items:center; gap:14px; }
+.alerts { position:relative; }
+/* Bug 1: z-index sem position. O contador fica atrás do botão. */
+#badge { z-index:5; display:block; width:20px; height:20px; margin:0 0 -13px 23px; border-radius:10px; background:#D92D3A; color:#fff; font-size:11px; font-weight:600; line-height:20px; text-align:center; }
+#bell { position:relative; display:grid; place-items:center; width:36px; height:36px; margin-bottom:7px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+.face { width:34px; height:34px; border-radius:50%; background:#F3C9A5; display:grid; place-items:center; font-weight:600; font-size:12px; color:#6A3B12; }
+main { margin-left:208px; padding:22px 28px 60px; display:grid; gap:18px; }
+/* Bug 2: o menu tem z-index 9999, mas mora numa caixa de z-index 1. Os cartões estão na 2. */
+#toolbar { position:relative; z-index:1; display:flex; align-items:center; gap:10px; }
+h1 { font-size:22px; font-weight:600; letter-spacing:-.02em; margin-right:auto; }
+.btn { padding:8px 14px; border:1px solid var(--line); border-radius:9px; background:#fff; font-weight:500; }
+.btn.dark { background:var(--ink); border-color:var(--ink); color:#fff; }
+#period-menu { position:absolute; z-index:9999; right:112px; top:44px; width:232px; padding:6px; border:1px solid var(--line); border-radius:12px; background:#fff; box-shadow:0 12px 32px -8px #0003; }
+#period-menu button { display:block; width:100%; padding:8px 10px; border:0; border-radius:7px; background:none; text-align:left; }
+#period-menu button:hover,#period-menu [aria-checked=true] { background:var(--soft); }
+#period-menu [aria-checked=true] { font-weight:600; }
+#cards { position:relative; z-index:2; display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+.card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; }
+.card h2 { font-size:13px; font-weight:500; color:var(--muted); }
+.card strong { display:block; margin:5px 0 2px; font-size:24px; font-weight:600; letter-spacing:-.025em; font-variant-numeric:tabular-nums; }
+.up { color:var(--green); font-size:13px; } .down { color:#B42318; font-size:13px; }
+.two { display:grid; grid-template-columns:1.9fr 1fr; gap:14px; }
+/* Bug 3: cada cartão tem transform, então a dica não sai do gráfico. */
+.panel { transform:translateZ(0); }
+.panel h2 { font-size:15px; font-weight:600; color:var(--ink); }
+#chart svg { display:block; width:100%; height:152px; margin-top:10px; }
+#tip { position:absolute; z-index:50; right:-74px; top:66px; padding:9px 12px; border-radius:10px; background:var(--ink); color:#fff; font-size:13px; white-space:nowrap; }
+#tip b { display:block; font-size:15px; }
+#channels dl { display:grid; grid-template-columns:1fr auto; gap:13px 10px; margin-top:16px; }
+#channels dd { font-weight:600; font-variant-numeric:tabular-nums; }
+#channels dt { color:var(--muted); }
+/* Bug 4: a tabela tem overflow hidden e corta o menu da linha. */
+#orders { position:relative; padding:0; overflow:hidden; }
+#orders h2 { padding:14px 18px 10px; font-size:15px; font-weight:600; color:var(--ink); }
+.line { position:relative; display:grid; grid-template-columns:92px 1.4fr 1fr 110px 110px 34px; align-items:center; gap:10px; padding:9px 18px; border-top:1px solid var(--line); }
+.line span:nth-child(5) { text-align:right; font-variant-numeric:tabular-nums; font-weight:500; }
+.line > span:first-child,.line > span:nth-child(3) { color:var(--muted); }
+.tag { justify-self:start; padding:2px 9px; border-radius:99px; font-size:12px; font-weight:500; background:#E7F6EE; color:var(--green); }
+.tag.wait { background:#FFF4DF; color:#8A5200; }
+.dots { width:30px; height:26px; border:0; border-radius:7px; background:var(--soft); line-height:1; }
+#row-menu { position:absolute; z-index:20; right:18px; top:34px; width:170px; padding:6px; border:1px solid var(--line); border-radius:11px; background:#fff; box-shadow:0 10px 26px -8px #0003; }
+#row-menu button { display:block; width:100%; padding:7px 10px; border:0; border-radius:7px; background:none; text-align:left; }
+#more { justify-self:center; }
+dialog { border:0; border-radius:14px; padding:24px; margin:auto; width:360px; box-shadow:0 24px 60px -12px #0006; }
+dialog::backdrop { background:#1C1C1F66; }
+dialog p { margin:6px 0 18px; color:var(--muted); }
+[hidden] { display:none !important; }
+@media (max-width:860px) { #nav { display:none; } #top,main { margin-left:0; } #top { padding:0 16px; } main { padding:18px 16px 48px; } #cards { grid-template-columns:1fr 1fr; } .two { grid-template-columns:1fr; } .line { grid-template-columns:70px 1fr 90px 34px; } .line > :nth-child(3),.line > :nth-child(4) { display:none; } #tip { right:12px; } }
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="onion" viewBox="0 0 120 128"><g stroke="#2B0B26" stroke-width="5" stroke-linejoin="round"><path d="M52 34c-4-12-14-18-22-20 12-4 22 0 28 8 0-9 5-17 13-20-2 10-1 16 0 21 6-7 14-9 22-7-12 5-18 11-22 19z" fill="#8FD14F"/><path d="M60 30c10 8 48 22 48 54 0 24-20 38-48 38S12 108 12 84c0-32 38-46 48-54z" fill="#C2388E"/></g><path d="M60 36c-22 14-34 28-34 48 0 18 8 28 18 33M60 36c22 14 34 28 34 48 0 18-8 28-18 33" fill="none" stroke="#FFB3E0" stroke-width="4"/></symbol>
-  <symbol id="tomato" viewBox="0 0 100 96"><path d="M50 18C16 6 4 30 6 54c2 26 22 38 44 38s42-12 44-38c2-24-10-48-44-36z" fill="#E8402A" stroke="#2B0B26" stroke-width="5"/><path d="M50 22c-14-2-22-10-24-16 10 0 18 2 24 8 6-8 14-10 24-8-4 10-12 16-24 16z" fill="#8FD14F" stroke="#2B0B26" stroke-width="4"/></symbol>
-  <symbol id="corn" viewBox="0 0 70 130"><path d="M35 6c16 10 20 40 18 74-2 26-34 26-36 0C15 46 19 16 35 6z" fill="#FFE27A" stroke="#2B0B26" stroke-width="5"/><path d="M4 60c12 6 22 26 28 62C10 118 2 92 4 60zM66 60c-12 6-22 26-28 62 22-4 30-30 28-62z" fill="#8FD14F" stroke="#2B0B26" stroke-width="5" stroke-linejoin="round"/><path d="M27 34h16M25 50h20M25 66h20" stroke="#E0A800" stroke-width="4"/></symbol>
-</svg>
-
-<header class="awning" id="awning"><div class="sign">Feira da Dona Cebola</div><nav><a href="#bancas">Bancas</a><a href="#mais">Mais casos</a></nav></header>
-
-<section class="hero" id="hero">
-  <div class="copy">
-    <h1>Fresquinho, em camadas</h1>
-    <p>Repare na etiqueta de preço: ela tem <code>z-index: 9999</code> e mesmo assim fica atrás do caixote verde. Abra o DOMLayers com <strong>Alt+L</strong> e clique nela para descobrir o culpado.</p>
-    <button type="button" id="buy">Encher a sacola</button>
+<nav id="nav" aria-label="Principal"><b>Balcão</b><a href="#">Início</a><a href="#" aria-current="page">Vendas</a><a href="#">Pedidos <small>38</small></a><a href="#">Produtos</a><a href="#">Clientes</a><a href="#">Entregas <small>6</small></a><a href="#">Ajustes</a></nav>
+<header id="top"><div id="search">Buscar pedido ou cliente</div><div class="who"><div class="alerts"><span id="badge">3</span><button id="bell" aria-label="Avisos"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8.500a5 5 0 0 1 10 0c0 4 1.500 5.500 1.500 5.500h-13S5 12.500 5 8.500zM8.500 16.500a1.600 1.600 0 0 0 3 0"/></svg></button></div><div class="face">LM</div></div></header>
+<main>
+  <div id="toolbar">
+    <h1>Vendas</h1>
+    <button class="btn" id="period" aria-expanded="true">Últimos 30 dias</button>
+    <button class="btn dark" id="export">Exportar</button>
+    <div id="period-menu" role="menu"><button role="menuitemradio" aria-checked="false">Hoje</button><button role="menuitemradio" aria-checked="false">Últimos 7 dias</button><button role="menuitemradio" aria-checked="true">Últimos 30 dias</button><button role="menuitemradio" aria-checked="false">Este ano</button></div>
   </div>
-  <div class="stall" id="stall">
-    <div class="back" id="back"></div>
-    <div class="crate c1" id="crate-tomate"><svg class="veg" style="left:22px;top:84px"><use href="#tomato"/></svg><svg class="veg" style="left:118px;top:84px"><use href="#tomato"/></svg><div class="price" id="price"><span>R$ 7</span></div></div>
-    <div class="crate c2" id="crate-milho"><svg class="veg" viewBox="0 0 70 130" style="left:96px;top:22px;height:160px"><use href="#corn"/></svg><svg class="veg" viewBox="0 0 70 130" style="left:176px;top:22px;height:160px"><use href="#corn"/></svg></div>
-    <div class="crate c3" id="crate-cebola"><svg class="veg" viewBox="0 0 120 128" style="left:26px;top:10px;height:112px"><use href="#onion"/></svg><svg class="veg" viewBox="0 0 120 128" style="left:140px;top:10px;height:112px"><use href="#onion"/></svg></div>
+  <div id="cards">
+    <article class="card"><h2>Receita</h2><strong>R$ 48.210</strong><span class="up">12% a mais</span></article>
+    <article class="card"><h2>Pedidos</h2><strong>612</strong><span class="up">8% a mais</span></article>
+    <article class="card"><h2>Ticket médio</h2><strong>R$ 78,77</strong><span class="up">4% a mais</span></article>
+    <article class="card"><h2>Devoluções</h2><strong>9</strong><span class="down">2 a mais</span></article>
   </div>
-</section>
-
-<section class="row" id="bancas">
-  <article class="card" id="card-opacity" style="opacity:.94"><h3>opacity: .94</h3><p>Quase invisível, mas já cria uma caixa fechada.</p><div class="demo"><span class="chip" style="left:16px;top:18px;z-index:5">z 5 preso aqui</span></div></article>
-  <article class="card" id="card-static"><h3>z-index ignorado</h3><p>Sem posição, o número não vale nada.</p><div class="demo"><div id="ignored" style="z-index:50;background:#A02578;color:#fff;font-weight:700;padding:10px 14px;width:150px;border-radius:9px">z 50, static</div><span class="chip" style="left:90px;top:22px;background:#177245" id="winner">auto, absolute</span></div></article>
-  <article class="card" id="card-clip"><h3>Cortado</h3><p>O pai tem overflow: hidden.</p><div class="demo cutter" id="cutter"><div class="long" id="long">Esta faixa continua para fora do caixote</div></div></article>
-  <article class="card" id="card-tie"><h3>Empate</h3><p>Mesmo z-index: vence quem vem depois.</p><div class="demo"><span class="chip" id="tie-a" style="left:16px;top:16px;z-index:2">primeiro</span><span class="chip" id="tie-b" style="left:66px;top:42px;z-index:2;background:#E8402A">depois</span></div></article>
-</section>
-
-<section class="more" id="mais">
-  <h2>Mais casos</h2>
-  <div class="buttons"><button type="button" onclick="document.getElementById('modal').showModal()">Abrir dialog modal</button><button type="button" popovertarget="pop">Abrir popover</button><button type="button" id="heap-btn">Empilhar 2.000 caixinhas</button></div>
-  <feira-selo></feira-selo>
-  <div class="heap" id="heap"></div>
-</section>
-<button class="cart" type="button" id="cart">Sacola (3)</button>
-<dialog id="modal"><h2>Na camada superior</h2><p>Nenhum z-index passa por cima de um dialog modal.</p><form method="dialog"><button>Fechar</button></form></dialog>
-<div popover id="pop">Popover também vive na camada superior.</div>
+  <div class="two">
+    <section class="card panel" id="chart"><h2>Receita por dia</h2>
+      <svg viewBox="0 0 600 152" preserveAspectRatio="none" aria-hidden="true"><path d="M0 38h600M0 76h600M0 114h600" stroke="#EFEFF2" vector-effect="non-scaling-stroke"/><path d="M0 122C40 112 60 92 100 96s60 24 100 8 50-46 100-42 60 34 100 22 60-52 100-50 60 14 100-18v136H0z" fill="#0F9D63" opacity=".1"/><path d="M0 122C40 112 60 92 100 96s60 24 100 8 50-46 100-42 60 34 100 22 60-52 100-50 60 14 100-18" fill="none" stroke="#0F9D63" stroke-width="2.500" vector-effect="non-scaling-stroke"/></svg>
+      <div id="tip">28 de dezembro<b>R$ 2.840 em 36 pedidos</b></div>
+    </section>
+    <section class="card panel" id="channels"><h2>Canais</h2><dl><dt>Loja online</dt><dd>R$ 27.930</dd><dt>WhatsApp</dt><dd>R$ 11.480</dd><dt>Balcão</dt><dd>R$ 6.120</dd><dt>Marketplace</dt><dd>R$ 2.680</dd></dl></section>
+  </div>
+  <section class="card" id="orders"><h2>Pedidos recentes</h2>
+    <div class="line"><span>#4812</span><span>Marina Duarte</span><span>Loja online</span><span class="tag">Pago</span><span>R$ 184,90</span><button class="dots" aria-label="Ações">⋯</button></div>
+    <div class="line"><span>#4811</span><span>Caio Bittencourt</span><span>WhatsApp</span><span class="tag wait">Aguardando</span><span>R$ 62,00</span><button class="dots" aria-label="Ações">⋯</button></div>
+    <div class="line"><span>#4810</span><span>Iara Nogueira</span><span>Balcão</span><span class="tag">Pago</span><span>R$ 97,50</span><button class="dots" id="row-dots" aria-label="Ações">⋯</button><div id="row-menu" role="menu"><button role="menuitem">Ver pedido</button><button role="menuitem">Reenviar recibo</button><button role="menuitem">Cancelar</button></div></div>
+  </section>
+  <button class="btn" id="more">Carregar mais pedidos</button>
+</main>
+<dialog id="modal"><h2>Exportar vendas</h2><p>O arquivo sai em CSV, com um pedido por linha.</p><button class="btn dark" onclick="this.closest('dialog').close()">Entendi</button></dialog>
 <script>
-  document.getElementById('heap-btn').onclick = () => {
-    const box = document.getElementById('heap');
-    for (let i = 0; i < 2000; i++) { const s = document.createElement('span'); s.textContent = i; if (i % 9 === 0) s.style.cssText = `position:relative;z-index:${i % 5}`; box.append(s); }
-  };
-  customElements.define('feira-selo', class extends HTMLElement {
-    connectedCallback() {
-      const root = this.attachShadow({ mode: 'open' });
-      const style = document.createElement('style');
-      style.textContent = ':host{display:block;isolation:isolate} div{background:#FFC928;color:#2B0B26;padding:12px 16px;border-radius:10px;font-weight:700;display:inline-block}';
-      const box = document.createElement('div');
-      box.textContent = 'Selo dentro de Shadow DOM, com isolation: isolate';
-      root.append(style, box);
-    }
+  const $ = (id) => document.getElementById(id);
+  const toggle = (button, menu) => button.addEventListener('click', () => { menu.hidden = !menu.hidden; button.setAttribute('aria-expanded', String(!menu.hidden)); });
+  toggle($('period'), $('period-menu'));
+  toggle($('row-dots'), $('row-menu'));
+  $('export').addEventListener('click', () => $('modal').showModal());
+  // Página pesada, para medir o limite de camadas.
+  $('more').addEventListener('click', () => {
+    const names = ['Helena Prado', 'Otávio Ramalho', 'Bianca Teles', 'Davi Moura', 'Lívia Sampaio'];
+    const rows = Array.from({ length: 300 }, (_, i) => `<div class="line" style="padding-block:1px"><span>#${4809 - i}</span><span>${names[i % 5]}</span><span>Loja online</span><span class="tag">Pago</span><span>R$ ${(40 + ((i * 37) % 160)).toFixed(2).replace('.', ',')}</span><span></span></div>`);
+    $('orders').insertAdjacentHTML('beforeend', rows.join(''));
+    $('more').remove();
   });
 </script>
 </body>
