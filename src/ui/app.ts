@@ -40,7 +40,7 @@ interface Running {
 export interface AppOptions {
   container: HTMLElement;
   host: HTMLElement;
-  ctx: ContentScriptContext;
+  ctx: Pick<ContentScriptContext, 'onInvalidated'>;
   photo: string | null;
   limit: number;
   gap: number;
@@ -171,6 +171,8 @@ export function mountApp({ container, host, ctx, photo, limit, gap, close, takeP
     canvas.replaceWith(fresh);
     canvas = fresh;
     await build(photo);
+    // Esconder a interface para a foto derruba o foco; sem ele o Esc não chega aqui.
+    if ((root.getRootNode() as ShadowRoot).activeElement === null) (selected ? backButton : root).focus({ preventScroll: true });
   }
 
   // ---------- interação

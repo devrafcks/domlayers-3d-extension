@@ -197,8 +197,8 @@ export class Maquette {
 
   /** Vista de cima ou a três quartos. */
   view(name: 'top' | 'side' | 'home'): void {
-    const to = name === 'top' ? new Spherical(this.#home * 1.12, 1e-4, 0) : name === 'side' ? new Spherical(this.#home * 1.5, Math.PI * 0.485, 0) : new Spherical(this.#home * 1.32, VIEW.phi, VIEW.theta);
-    this.#moveTo(to, this.#gap, new Vector3(0, name === 'side' ? 120 : 40, 0), this.options.calm ? 0 : 650);
+    const to = name === 'top' ? new Spherical(this.#home * 1.12, 1e-4, 0) : name === 'side' ? new Spherical(this.#home * 1.25, Math.PI * 0.47, 0) : new Spherical(this.#home * 1.32, VIEW.phi, VIEW.theta);
+    this.#moveTo(to, this.#gap, new Vector3(0, name === 'side' ? this.#height(Math.max(...this.#layers.map((l) => l.level))) / 2 : 40, 0), this.options.calm ? 0 : 650);
   }
 
   /** Posição exata, sem animação: usada por quem rege a câmera de fora (a rolagem). */
