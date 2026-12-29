@@ -12,12 +12,14 @@ interface Fixtures {
 }
 
 /** Sempre headless e sobre o build de produção, com as permissões reais. */
-export const test = base.extend<Fixtures>({
-  context: async ({}, use) => {
+export const test = base.extend<Fixtures & { scale: number }>({
+  scale: [1, { option: true }],
+  context: async ({ scale }, use) => {
     const context = await chromium.launchPersistentContext('', {
       channel: 'chromium',
       headless: true,
       viewport: { width: 1280, height: 800 },
+      deviceScaleFactor: scale,
       locale: 'pt-BR',
       // No Linux o idioma da interface vem do ambiente, não de --lang.
       env: { ...(process.env as Record<string, string>), LANGUAGE: 'pt_BR' },
@@ -26,6 +28,8 @@ export const test = base.extend<Fixtures>({
         `--load-extension=${EXTENSION}`,
         '--enable-unsafe-extension-debugging',
         '--lang=pt-BR',
+        // Só para gravar o filme: com a placa de vídeo o 3D sai fluido.
+        ...(process.env.FILM ? ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] : []),
       ],
     });
     await use(context);

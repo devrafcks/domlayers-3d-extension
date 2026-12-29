@@ -1,65 +1,79 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../tests/e2e/fixtures';
-import { capture, dataUrl, OUT, poster, svg, Reel } from './compose';
+import { capture, OUT, png, poster, screen, svg } from './compose';
+
+test.use({ scale: 1.5 });
 
 const app = (page: Page) => page.locator('domlayers-maquette');
-
-test('capturas', async ({ page, context, clickIcon }) => {
-  test.setTimeout(60_000);
-  const easel = await context.newPage();
-  const shoot = async (name: string, title: string) => {
-    await page.mouse.move(2, 2);
-    await page.waitForTimeout(1000);
-    await capture(easel, name, title, await page.screenshot());
-    await page.bringToFront();
-  };
-  await page.bringToFront();
-  await clickIcon();
-  await expect(app(page).getByRole('heading', { name: /camadas em \d+ andares/ })).toBeVisible();
-  await page.waitForTimeout(900);
-  await shoot('1-maquete', 'Descasque qualquer página em camadas');
-  await app(page).getByRole('button', { name: /^#price/ }).click();
+const problem = (page: Page, id: string) => app(page).locator('.problems').getByRole('button', { name: new RegExp(`^#${id}`) });
+async function still(page: Page): Promise<Buffer> {
   await page.mouse.move(2, 2);
-  await shoot('2-explicacao', 'O z-index 9999 perdeu. Aqui diz por quê');
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('s');
-  await shoot('3-de-lado', 'De lado, dá para contar os andares');
-  await page.keyboard.press('r');
-  await app(page).getByRole('button', { name: 'Só contextos' }).click();
-  await shoot('4-so-contextos', 'Só os contextos de empilhamento');
-  await page.emulateMedia({ colorScheme: 'dark' });
-  await shoot('5-tema-escuro', 'Também trabalha de noite');
+  await page.waitForTimeout(1700);
+  return page.screenshot();
+}
+async function fix(page: Page, id: string): Promise<void> {
+  await problem(page, id).click();
+  await app(page).getByRole('button', { name: 'Testar na página' }).click();
+  await expect(app(page).locator('.fix.done')).toBeVisible();
+}
+
+test('telas', async ({ page, context, clickIcon }) => {
+  test.setTimeout(90_000);
+  const easel = await context.newPage();
+  await page.bringToFront();
+  const area = { left: 580, top: 56, width: 700, height: 436 };
+  await screen('antes', await page.screenshot(), area);
+  await clickIcon();
+  await expect(app(page).locator('.problems')).toBeVisible();
+  const overview = await still(page);
+  await problem(page, 'period-menu').click();
+  const detail = await still(page);
+  await app(page).getByRole('button', { name: 'Testar na página' }).click();
+  await expect(app(page).locator('.fix.done')).toBeVisible();
+  const tested = await still(page);
+  await app(page).getByRole('button', { name: 'Voltar' }).click();
+  await fix(page, 'tip');
+  await app(page).evaluate((host: HTMLElement) => host.style.setProperty('visibility', 'hidden', 'important'));
+  await app(page).locator('.root').evaluate((root: HTMLElement) => (root.style.visibility = 'hidden'));
+  await screen('depois', await page.screenshot(), area);
+
+  await screen('problemas', overview, { left: 440, top: 0, width: 840, height: 600 });
+  await screen('conserto', detail, { left: 920, top: 52, width: 360, height: 421 });
+  await capture(easel, '1-problemas', 'Os defeitos de z-index aparecem sozinhos', overview);
+  await capture(easel, '2-conserto', 'O motivo em uma frase, e o CSS que resolve', detail);
+  await capture(easel, '3-teste', 'O conserto é testado na própria página', tested);
 });
 
-test('cartazes', async ({ context }) => {
-  // A maquete da landing já vem com fundo transparente.
-  const site = await context.newPage();
-  await site.setViewportSize({ width: 1700, height: 1000 });
-  await site.goto('http://localhost:4275/');
-  await site.waitForTimeout(2600);
-  await site.addStyleTag({ content: 'html,body{background:none!important}body *{visibility:hidden!important}#model{visibility:visible!important}' });
-  const model = dataUrl(await site.screenshot({ omitBackground: true, clip: { x: 640, y: 130, width: 1060, height: 780 } }));
-  const onion = await svg('assets/icon.svg');
+test('mais telas', async ({ page, context, clickIcon }) => {
+  test.setTimeout(90_000);
   const easel = await context.newPage();
-  await poster(easel, `${OUT}/bloco-440x280.png`, [440, 280], `<img src="${onion}" width="132" style="position:absolute;right:22px;top:20px;rotate:6deg"><h1 style="position:absolute;left:30px;bottom:28px;font-size:46px">Descasque<br>o z-index</h1>`);
-  const wide = (h: number) => `<img src="${model}" style="position:absolute;right:-2%;top:50%;translate:0 -50%;height:${h * 1.02}px"><h1 style="position:absolute;left:5.5%;top:50%;translate:0 -50%;width:42%;font-size:${h * 0.16}px">Descasque qualquer página</h1>`;
+  await page.bringToFront();
+  await page.locator('#period').click();
+  await page.locator('#row-dots').click();
+  await page.mouse.move(640, 470);
+  await screen('pagina', await page.screenshot());
+  await page.locator('#period').click();
+  await page.locator('#row-dots').click();
+  await clickIcon();
+  await expect(app(page).locator('.problems')).toBeVisible();
+  await still(page);
+  // Só o 3D, sem painel, para os cartazes.
+  const bare = (on: boolean) => app(page).locator('.root').evaluate((root: HTMLElement, hide: boolean) => root.querySelectorAll<HTMLElement>('.side,.tools,.filters').forEach((e) => (e.style.visibility = hide ? 'hidden' : '')), on);
+  await bare(true);
+  const model = png(await page.screenshot({ clip: { x: 20, y: 80, width: 880, height: 620 } }));
+  await bare(false);
+  await app(page).getByRole('slider').fill('90');
+  await app(page).getByRole('button', { name: 'De lado' }).click();
+  await capture(easel, '4-de-lado', 'De lado, dá para contar os níveis', await still(page));
+  await page.bringToFront();
+  await app(page).getByRole('slider').fill('34');
+  await app(page).getByRole('button', { name: '3D', exact: true }).click();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await capture(easel, '5-tema-escuro', 'Acompanha o tema escuro', await still(page));
+
+  const icon = await svg('assets/icon-small.svg');
+  await poster(easel, `${OUT}/bloco-440x280.png`, [440, 280], `<img src="${icon}" width="64" style="position:absolute;left:32px;top:32px"><h1 style="position:absolute;left:32px;right:32px;bottom:32px;font-size:36px">Veja por que o <span style="white-space:nowrap">z-index</span> não funciona</h1>`);
+  const wide = (h: number, icon64 = 0.11) => `<img src="${model}" style="position:absolute;right:-3%;top:50%;translate:0 -50%;height:${h * 0.98}px"><div style="position:absolute;left:6%;top:50%;translate:0 -50%;width:38%"><img src="${icon}" width="${h * icon64}" style="margin-bottom:${h * 0.05}px"><h1 style="font-size:${h * 0.098}px">Seu z-index não funciona. Veja por quê.</h1></div>`;
   await poster(easel, `${OUT}/letreiro-1400x560.png`, [1400, 560], wide(560));
   await poster(easel, 'site/public/og.png', [1200, 630], wide(560));
-});
-
-test('filme do README', async ({ page, clickIcon }) => {
-  test.setTimeout(60_000);
-  const reel = new Reel();
-  await reel.add(await page.screenshot(), 1100);
-  await clickIcon();
-  await reel.roll(page, 2200);
-  await page.keyboard.press('s');
-  await reel.roll(page, 1500);
-  await page.keyboard.press('r');
-  await reel.roll(page, 1100);
-  await app(page).getByRole('button', { name: /^#price/ }).click();
-  await page.mouse.move(2, 2);
-  await reel.roll(page, 800);
-  await reel.add(await page.screenshot(), 3200);
-  await reel.save();
 });
