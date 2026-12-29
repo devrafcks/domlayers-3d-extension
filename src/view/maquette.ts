@@ -21,16 +21,31 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { intersect } from '../core/extract';
 import type { Layer, Rect } from '../core/types';
-import { COVER_CELL, coverMap, lastDescendants } from './cover';
-import { BOARD_FRAGMENT, BOARD_VERTEX, MAT_FRAGMENT, MAT_VERTEX, SHADOW_FRAGMENT, SHADOW_VERTEX } from './shaders';
+import { COVER_CELL, coverMap } from './cover';
+import { BOARD_FRAGMENT, BOARD_VERTEX, SHADOW_FRAGMENT, SHADOW_VERTEX } from './shaders';
 import { type Ray, pickLayer } from './pick';
 
 const FOV = 34;
-const THICKNESS = 7;
+const THICKNESS = 5;
 const VIEW = { phi: 0.92, theta: -0.55 };
 
-export type Mark = 'none' | 'hover' | 'selected' | 'dim';
-const MARK: Record<Mark, number> = { none: 0, hover: 1, selected: 2, dim: 3 };
+export type Mark = 'none' | 'hover' | 'selected' | 'dim' | 'rival';
+const MARK: Record<Mark, number> = { none: 0, hover: 1, selected: 2, dim: 3, rival: 4 };
+
+type Rgb = [number, number, number];
+
+export interface Theme {
+  base: Rgb;
+  edge: Rgb;
+  blue: Rgb;
+  soft: Rgb;
+  red: Rgb;
+}
+
+export const THEMES: Record<'light' | 'dark', Theme> = {
+  light: { base: [1, 1, 1], edge: [0.86, 0.875, 0.9], blue: [0, 0.424, 1], soft: [0.6, 0.78, 1], red: [1, 0.27, 0.3] },
+  dark: { base: [0.055, 0.06, 0.07], edge: [0.42, 0.44, 0.48], blue: [0.3, 0.6, 1], soft: [0.2, 0.4, 0.75], red: [1, 0.45, 0.45] },
+};
 
 export interface MaquetteOptions {
   canvas: HTMLCanvasElement;
@@ -41,9 +56,12 @@ export interface MaquetteOptions {
   /** Faixas da tela ocupadas pela interface: a maquete se centraliza no que sobra. */
   insets: { right: number; bottom: number };
   calm: boolean;
-  /** Dentro de uma página que rola: sem base própria e sem capturar roda e toque. */
+  /** Dentro de uma página que rola: sem capturar roda e toque. */
   embedded?: boolean;
-  parseColor: (css: string) => [number, number, number];
+  parseColor: (css: string) => Rgb;
+  theme: keyof typeof THEMES;
+  /** Camadas com defeito ganham borda vermelha. */
+  problems?: ReadonlySet<number>;
   /** Chamado depois de cada quadro desenhado (para reposicionar a etiqueta HTML). */
   onFrame: () => void;
 }
@@ -99,8 +117,14 @@ export class Maquette {
       uHasPhoto: { value: photo ? 1 : 0 },
       uView: { value: new Vector2(viewport.width, viewport.height) },
       uGap: { value: 0 },
+      uBase: { value: [0, 0, 0] as Rgb },
+      uEdge: { value: [0, 0, 0] as Rgb },
+      uBlue: { value: [0, 0, 0] as Rgb },
+      uSoft: { value: [0, 0, 0] as Rgb },
+      uRed: { value: [0, 0, 0] as Rgb },
     };
     this.#gap = 0;
+    this.setTheme(options.theme);
 
     const attributes = this.#attributes();
     this.#state = attributes.aState;
@@ -115,20 +139,13 @@ export class Maquette {
     glass.vertexShader = BOARD_VERTEX.replace('float size =', 'if (abs(aLook.x - 2.0) > 0.1) { gl_Position = vec4(2.0); return; }\n    float size =');
     const shadow = new ShaderMaterial({ vertexShader: SHADOW_VERTEX.replace('vec2 p =', 'if (abs(aLook.x - 2.0) < 0.1) { gl_Position = vec4(2.0); return; }\n    vec2 p ='), fragmentShader: SHADOW_FRAGMENT, uniforms: this.#uniforms, transparent: true, depthWrite: false });
 
-    const half = new Vector2(viewport.width / 2 + 260, viewport.height / 2 + 230);
-    const matShape = new PlaneGeometry(half.x * 2, half.y * 2).rotateX(-Math.PI / 2);
-    const matInk = new ShaderMaterial({ vertexShader: MAT_VERTEX, fragmentShader: MAT_FRAGMENT, uniforms: { uHalf: { value: half } } });
-    const mat = new Mesh(matShape, matInk);
-    mat.position.y = -THICKNESS - 1;
-
     const meshes = [new Mesh(boards, solid), new Mesh(sheet, shadow), new Mesh(boards, glass)];
     meshes.forEach((mesh, i) => {
       mesh.frustumCulled = false;
       mesh.renderOrder = i;
     });
-    mat.visible = !options.embedded;
-    this.#scene.add(mat, ...meshes);
-    this.#disposables.push(texture, cover, boards, sheet, solid, glass, shadow, matShape, matInk);
+    this.#scene.add(...meshes);
+    this.#disposables.push(texture, cover, boards, sheet, solid, glass, shadow);
 
     this.#controls = new OrbitControls(this.#camera, canvas);
     this.#controls.enableDamping = !options.calm;
@@ -149,6 +166,16 @@ export class Maquette {
     // Começa de cima, alinhada pixel a pixel com a página, e só depois inclina.
     this.#place(new Spherical(this.#distance, 1e-4, 0), new Vector3());
     this.#moveTo(new Spherical(this.#home * 1.32, VIEW.phi, VIEW.theta), options.gap, new Vector3(0, 40, 0), options.calm ? 0 : 1300);
+  }
+
+  setTheme(name: keyof typeof THEMES): void {
+    const { base, edge, blue, soft, red } = THEMES[name];
+    Object.assign(this.#uniforms.uBase, { value: base });
+    Object.assign(this.#uniforms.uEdge, { value: edge });
+    Object.assign(this.#uniforms.uBlue, { value: blue });
+    Object.assign(this.#uniforms.uSoft, { value: soft });
+    Object.assign(this.#uniforms.uRed, { value: red });
+    this.invalidate();
   }
 
   get gap(): number {
@@ -355,18 +382,17 @@ export class Maquette {
     const look = new Float32Array(n * 4);
     const color = new Float32Array(n * 3);
     const state = new Float32Array(n * 2);
-    const span = new Float32Array(n * 3);
-    const last = lastDescendants(this.options.layers);
+    const self = new Float32Array(n * 2);
     this.#layers.forEach((layer, i) => {
       const r = tame(layer.rect, this.options.viewport);
       rect.set([r.x, r.y, r.width, r.height], i * 4);
       clip.set([layer.clip.x, layer.clip.y, layer.clip.x + layer.clip.width, layer.clip.y + layer.clip.height], i * 4);
       const skin = layer.id === 0 ? 3 : layer.skin === 'photo' ? 1 : layer.skin === 'glass' ? 2 : 0;
-      look.set([skin, layer.id === 0 ? 0 : layer.z > 0 ? 2 : layer.reasons.length > 0 ? 1 : 0, layer.level, layer.skin === 'glass' ? 1.5 : THICKNESS], i * 4);
+      look.set([skin, layer.id === 0 ? 0 : this.options.problems?.has(layer.id) ? 3 : layer.z > 0 ? 2 : layer.reasons.length > 0 ? 1 : 0, layer.level, layer.skin === 'glass' ? 1.5 : THICKNESS], i * 4);
       // Vermelho negativo avisa o shader: sem cor própria.
       const painted = layer.color !== '' && !/[,/]\s*0\)$/.test(layer.color) && layer.color !== 'transparent';
       color.set(painted ? this.options.parseColor(layer.color) : layer.id === 0 ? [1, 1, 1] : [-1, -1, -1], i * 3);
-      span.set([layer.id, last[layer.id] ?? layer.id, layer.order], i * 3);
+      self.set([layer.id, layer.order], i * 2);
       state.set([1, 0], i * 2);
     });
     return {
@@ -374,7 +400,7 @@ export class Maquette {
       aClip: new InstancedBufferAttribute(clip, 4),
       aLook: new InstancedBufferAttribute(look, 4),
       aColor: new InstancedBufferAttribute(color, 3),
-      aSpan: new InstancedBufferAttribute(span, 3),
+      aSelf: new InstancedBufferAttribute(self, 2),
       aState: new InstancedBufferAttribute(state, 2),
     };
   }
