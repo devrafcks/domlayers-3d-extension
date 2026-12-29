@@ -56,8 +56,8 @@ describe('ordem de pintura', () => {
 describe('andares', () => {
   it('só sobe quem cobre alguém', () => {
     const p = page([
-      { id: 'a', box: [0, 0, 100, 100] },
-      { id: 'b', box: [200, 0, 100, 100] },
+      { id: 'a', css: { 'background-color': 'rgb(1, 2, 3)' }, box: [0, 0, 100, 100] },
+      { id: 'b', css: { 'background-color': 'rgb(1, 2, 3)' }, box: [200, 0, 100, 100] },
       { id: 'c', box: [50, 0, 200, 50], css: abs(1) },
     ]);
     expect([p.get('a').level, p.get('b').level, p.get('c').level]).toEqual([1, 1, 2]);

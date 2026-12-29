@@ -29,6 +29,7 @@ export interface ExtractOptions {
 
 const SKIP = new Set(['script', 'style', 'link', 'meta', 'title', 'head', 'template', 'noscript', 'br', 'wbr', 'source', 'track', 'param', 'option', 'optgroup', 'datalist']);
 const LEAF = new Set(['svg', 'img', 'video', 'canvas', 'iframe', 'object', 'embed', 'picture', 'select', 'textarea', 'input', 'math', 'audio']);
+const MEDIA = new Set(['img', 'video', 'canvas', 'iframe', 'object', 'embed', 'picture', 'input', 'select', 'textarea']);
 const MAX_VISITED = 20_000;
 
 export function extract(source: Source, { limit, minSize = 4 }: ExtractOptions): Extraction {
@@ -73,6 +74,7 @@ export function extract(source: Source, { limit, minSize = 4 }: ExtractOptions):
       depth,
       position,
       zIndex,
+      zWorks: zApplies,
       zIgnored: zIndex !== 'auto' && !zApplies,
       z: zApplies && zIndex !== 'auto' ? zIndex : 0,
       flow: flowOf(style, parentDisplay),
@@ -122,6 +124,7 @@ export function extract(source: Source, { limit, minSize = 4 }: ExtractOptions):
   visit(source.root, -1, -1, 0, 'block');
   assignPaintOrder(layers);
   tidyBody(layers);
+  foldPlain(layers);
   const dropped = enforceLimit(layers, limit);
   const levels = assignLevels(layers);
   for (const layer of layers) {
@@ -150,6 +153,21 @@ function tidyBody(layers: Layer[]): void {
   if (body && body.reasons.length === 0 && body.skin !== 'photo') body.shown = false;
 }
 
+/**
+ * Texto solto e caixas sem pintura não disputam nada: viram estampa do cartão
+ * onde estão. Sem isso cada palavra da página seria uma placa.
+ */
+function foldPlain(layers: Layer[]): void {
+  const plain = (l: Layer) => l.id !== 0 && l.shown && l.color === '' && l.zIndex === 'auto' && !l.positioned && l.reasons.length === 0 && !MEDIA.has(l.tag);
+  const folded = layers.filter(plain);
+  for (const layer of folded) layer.shown = false;
+  for (const layer of folded) {
+    let home = layers[layer.parent];
+    while (home && !home.shown) home = layers[home.parent];
+    if (home && layer.skin === 'photo') home.skin = 'photo';
+  }
+}
+
 function flowOf(style: CSSStyleDeclaration, parentDisplay: string): Flow {
   if (isFlexOrGrid(parentDisplay)) return 'atomic';
   const float = style.cssFloat || style.getPropertyValue('float');
@@ -162,7 +180,7 @@ function skinOf(element: Element, style: CSSStyleDeclaration): { skin: Skin; col
   const color = style.backgroundColor;
   const painted = Boolean(color) && color !== 'transparent' && !/[,/]\s*0\)$/.test(color);
   const hasImage = Boolean(style.backgroundImage) && style.backgroundImage !== 'none';
-  if (LEAF.has(element.localName) || hasImage || hasOwnText(element)) return { skin: 'photo', color };
+  if (LEAF.has(element.localName) || hasImage || hasOwnText(element)) return { skin: 'photo', color: painted ? color : '' };
   return { skin: painted ? 'flat' : 'glass', color: painted ? color : '' };
 }
 

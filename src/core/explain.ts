@@ -8,7 +8,7 @@ export type Why =
   | { rule: 'negative'; branch: number; z: number }
   | { rule: 'z'; upperZ: number; lowerZ: number; upperBranch: number; lowerBranch: number; context: number; trapped: boolean }
   | { rule: 'layered'; branch: number; context: number }
-  | { rule: 'order'; context: number; upperBranch: number; lowerBranch: number; z: number | null }
+  | { rule: 'order'; context: number; upperBranch: number; lowerBranch: number; z: number | null; trapped: boolean }
   | { rule: 'flow'; context: number };
 
 export interface Comparison {
@@ -42,6 +42,8 @@ function explain(layers: readonly Layer[], upper: Layer, lower: Layer): Why {
   const context = sharedContext(layers, upper, lower);
   const upperBranch = branchIn(layers, upper, context);
   const lowerBranch = branchIn(layers, lower, context);
+  // Quem perde tinha z-index maior, mas ele só vale dentro do próprio contexto.
+  const trapped = lower !== lowerBranch && lower.z > upperBranch.z;
 
   if (lowerBranch.z < 0 && upperBranch.z >= 0) return { rule: 'negative', branch: lowerBranch.id, z: lowerBranch.z };
   if (upperBranch.z !== lowerBranch.z) {
@@ -52,20 +54,19 @@ function explain(layers: readonly Layer[], upper: Layer, lower: Layer): Why {
       upperBranch: upperBranch.id,
       lowerBranch: lowerBranch.id,
       context: context.id,
-      // Quem perde tinha z-index maior, mas ele só vale dentro do próprio contexto.
-      trapped: lower !== lowerBranch && lower.z > upperBranch.z,
+      trapped,
     };
   }
   const upperLayered = isLayered(upperBranch);
   const lowerLayered = isLayered(lowerBranch);
   if (upperLayered && !lowerLayered) return { rule: 'layered', branch: upperBranch.id, context: context.id };
-  if (upperLayered && lowerLayered) return { rule: 'order', context: context.id, upperBranch: upperBranch.id, lowerBranch: lowerBranch.id, z: upperBranch.z };
+  if (upperLayered && lowerLayered) return { rule: 'order', context: context.id, upperBranch: upperBranch.id, lowerBranch: lowerBranch.id, z: upperBranch.z, trapped };
   return upper.flow !== lower.flow && upper.id < lower.id
     ? { rule: 'flow', context: context.id }
-    : { rule: 'order', context: context.id, upperBranch: upperBranch.id, lowerBranch: lowerBranch.id, z: null };
+    : { rule: 'order', context: context.id, upperBranch: upperBranch.id, lowerBranch: lowerBranch.id, z: null, trapped };
 }
 
-function isLayered(layer: Layer): boolean {
+export function isLayered(layer: Layer): boolean {
   return layer.positioned || layer.reasons.length > 0;
 }
 
@@ -80,14 +81,14 @@ export function isInside(layers: readonly Layer[], inner: Layer, outer: Layer): 
 }
 
 /** Contexto mais próximo que contém os dois (o próprio dono conta). */
-function sharedContext(layers: readonly Layer[], a: Layer, b: Layer): Layer {
+export function sharedContext(layers: readonly Layer[], a: Layer, b: Layer): Layer {
   const own = (l: Layer) => (l.reasons.length > 0 ? [l, ...contextChain(layers, l)] : contextChain(layers, l));
   const others = new Set(own(b));
   return own(a).find((c) => others.has(c)) ?? (layers[0] as Layer);
 }
 
 /** Quem representa `layer` na disputa daquele contexto. */
-function branchIn(layers: readonly Layer[], layer: Layer, context: Layer): Layer {
+export function branchIn(layers: readonly Layer[], layer: Layer, context: Layer): Layer {
   let branch = layer;
   while (branch.context !== context.id && branch.context >= 0) {
     const owner = layers[branch.context];
@@ -99,6 +100,13 @@ function branchIn(layers: readonly Layer[], layer: Layer, context: Layer): Layer
     for (let node = layers[branch.parent]; node && node !== context; node = layers[node.parent]) if (isLayered(node)) return node;
   }
   return branch;
+}
+
+/** Quem de fato está na disputa: a caixa que `other` representa, se `layer` não estiver nela. */
+export function culprit(layers: readonly Layer[], layer: Layer, other: Layer): Layer {
+  const { why } = compareLayers(layers, layer, other);
+  const branch = 'upperBranch' in why ? layers[other.order > layer.order ? why.upperBranch : why.lowerBranch] : undefined;
+  return branch?.shown && branch !== layer && !isInside(layers, layer, branch) ? branch : other;
 }
 
 export interface Neighbours {

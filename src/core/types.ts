@@ -31,6 +31,8 @@ export interface Layer {
   zIndex: number | 'auto';
   /** z-index declarado que o navegador ignora por falta de posicionamento. */
   zIgnored: boolean;
+  /** Verdadeiro quando um z-index declarado aqui teria efeito. */
+  zWorks: boolean;
   /** Valor que entra na disputa; 0 quando `auto` ou sem efeito. */
   z: number;
   flow: Flow;

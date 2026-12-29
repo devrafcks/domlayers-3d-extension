@@ -1,4 +1,4 @@
-import { type Extraction, type ExtractOptions, extract } from '../../src/core/extract';
+import { type Extraction, type ExtractOptions, extract, type Source } from '../../src/core/extract';
 import type { Layer, Rect } from '../../src/core/types';
 
 export interface Node {
@@ -26,7 +26,7 @@ export function style(css: Record<string, string> = {}): CSSStyleDeclaration {
 }
 
 /** Monta uma página de mentira: estilos e caixas vêm do objeto, não do layout. */
-export function page(body: Node[], options: Partial<ExtractOptions> = {}): Extraction & { get(id: string): Layer } {
+export function page(body: Node[], options: Partial<ExtractOptions> = {}): Extraction & { source: Source; get(id: string): Layer; reread(css: [Element, string, string][]): Extraction } {
   const info = new Map<Element, Node>();
   const build = (node: Node): Element => {
     const element = document.createElement(node.tag ?? 'div');
@@ -38,8 +38,7 @@ export function page(body: Node[], options: Partial<ExtractOptions> = {}): Extra
   };
   const root = build({ tag: 'main', children: body, box: [0, 0, 1000, 800] });
   document.body.replaceChildren(root);
-  const result = extract(
-    {
+  const source: Source = {
       root,
       viewport: { width: 1000, height: 800 },
       style: (e) => style(info.get(e)?.css),
@@ -50,11 +49,18 @@ export function page(body: Node[], options: Partial<ExtractOptions> = {}): Extra
       topLayer: (e) => info.get(e)?.top ?? false,
       animated: (e) => info.get(e)?.animated ?? [],
       ignore: () => false,
-    },
-    { limit: 800, ...options },
-  );
+  };
+  const result = extract(source, { limit: 800, ...options });
   return {
     ...result,
+    source,
+    reread(css) {
+      for (const [element, property, value] of css) {
+        const node = info.get(element);
+        if (node) node.css = { ...node.css, [property]: value };
+      }
+      return extract(source, { limit: 800, ...options });
+    },
     get(id) {
       const layer = result.layers[result.elements.findIndex((e) => e.id === id)];
       if (!layer) throw new Error(`sem camada #${id}`);

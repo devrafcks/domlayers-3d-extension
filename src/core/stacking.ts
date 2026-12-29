@@ -65,7 +65,7 @@ export function isFlexOrGrid(display: string): boolean {
 
 export function stackingReasons({ style, parentDisplay, isRoot, topLayer, animated }: StackingInput): Reason[] {
   const reasons: Reason[] = [];
-  if (isRoot) reasons.push({ kind: 'root', property: 'html', value: '' });
+  if (isRoot) return [{ kind: 'root', property: 'html', value: '' }];
   if (topLayer) reasons.push({ kind: 'topLayer', property: 'overlay', value: 'auto' });
 
   const { position } = style;
