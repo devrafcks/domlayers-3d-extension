@@ -205,10 +205,14 @@ export function mountApp({ container, host, ctx, photo, limit, gap, close }: App
 
   // ---------- painel lateral
   function renderSide(): void {
+    const focused = (root.getRootNode() as ShadowRoot).activeElement;
+    const held = focused !== null && (body.contains(focused) || focused === backButton);
     backButton.hidden = !selected;
     heading.textContent = selected ? selected.label : fill(m.stats, model.layers.filter((l) => l.shown).length, model.levels + 1);
     body.replaceChildren(...(selected ? detail(selected) : overview()));
     body.scrollTop = 0;
+    // O botão clicado acabou de sair da tela: sem isto o foco cai na página e as teclas morrem.
+    if (held) (selected ? backButton : root).focus({ preventScroll: true });
   }
 
   function overview(): HTMLElement[] {
