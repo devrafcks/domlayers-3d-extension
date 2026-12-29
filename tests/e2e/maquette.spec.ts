@@ -31,7 +31,7 @@ for (const [id, x, y] of [
   ['row-menu', 1150, 720],
 ] as const) {
   test(`cada conserto proposto para #${id} funciona na página e some ao desfazer`, async ({ page, clickIcon }) => {
-    const styles = () => page.evaluate(() => [...document.querySelectorAll('[style]')].filter((e) => e.localName !== 'domlayers-maquette').map((e) => e.outerHTML.slice(0, 200)));
+    const styles = () => page.evaluate(() => [...document.querySelectorAll('[style]')].filter((e) => e.localName !== 'domlayers-maquette').map((e) => `${e.localName}#${e.id} ${e.getAttribute('style')}`));
     const before = await styles();
     expect(await onTop(page, id, x, y)).toBe(false);
     await open(page, clickIcon);
@@ -90,7 +90,7 @@ test('filtros, espaçamento e limite', async ({ page, clickIcon }) => {
   await page.evaluate(() => {
     const wall = document.createElement('div');
     wall.style.cssText = 'position:fixed;inset:0;display:grid;grid-template-columns:repeat(30,1fr);gap:4px';
-    wall.innerHTML = '<i style="background:#ddd;min-height:20px"></i>'.repeat(600);
+    for (let i = 0; i < 600; i++) wall.append(Object.assign(document.createElement('i'), { style: 'background:#ddd;min-height:20px' }));
     document.body.append(wall);
   });
   await open(page, clickIcon);
