@@ -60,7 +60,7 @@ flowchart LR
 3. Clique em **Carregar sem compactação** e escolha a pasta descompactada.
 4. Fixe o ícone na barra. Clique nele ou use <kbd>Alt+L</kbd>.
 
-**Firefox (140 ou mais novo)**
+**Firefox (142 ou mais novo)**
 
 1. Baixe o `domlayers-3d-…-firefox.zip` em Releases.
 2. Abra `about:debugging#/runtime/this-firefox` → **Carregar extensão temporária** e escolha o zip.

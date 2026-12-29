@@ -14,7 +14,7 @@ Material pronto. O envio ainda não foi feito.
 | Política de privacidade | Texto de [privacy-policy.md](privacy-policy.md) |
 | Coleta de dados | Nenhuma (`data_collection_permissions: none` no manifesto) |
 | Capturas | As mesmas de `store/images` |
-| Versão mínima | Firefox 140 |
+| Versão mínima | Firefox 142 |
 
 ## Notas para quem revisa
 
