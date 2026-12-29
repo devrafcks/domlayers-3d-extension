@@ -1,7 +1,7 @@
 {
   "name": "domlayers-3d-extension",
-  "version": "1.0.0",
-  "description": "Maquete 3D de z-index e stacking contexts de qualquer página.",
+  "version": "2.0.0",
+  "description": "Abre a página em 3D, acha defeitos de z-index e testa o conserto.",
   "license": "MIT",
   "author": "devrafcks",
   "private": true,
@@ -24,7 +24,6 @@
     "test:e2e": "playwright test",
     "playground": "node scripts/serve.mjs",
     "icons": "node scripts/icons.mjs",
-    "site:snapshot": "node scripts/site-snapshot.mjs",
     "store:images": "playwright test -c playwright.store.config.ts",
     "site": "vite site",
     "site:build": "vite build site",

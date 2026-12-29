@@ -1,5 +1,5 @@
 {
-  "extName": { "message": "DOMLayers 3D: z-index scale model" },
-  "extDescription": { "message": "Turns the page into a 3D scale model and explains in plain language why one layer covers another. 100% local." },
-  "actionTitle": { "message": "Build this page's model (Alt+L)" }
+  "extName": { "message": "DOMLayers 3D: fix your z-index" },
+  "extDescription": { "message": "Opens any page in 3D, shows what covers what and tests the z-index fix on the spot. 100% local." },
+  "actionTitle": { "message": "See the layers of this page (Alt+L)" }
 }

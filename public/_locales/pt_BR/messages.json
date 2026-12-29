@@ -1,5 +1,5 @@
 {
-  "extName": { "message": "DOMLayers 3D: maquete de z-index" },
-  "extDescription": { "message": "Transforma a página numa maquete 3D e explica, em português claro, por que uma camada cobre a outra. 100% local." },
-  "actionTitle": { "message": "Montar a maquete desta página (Alt+L)" }
+  "extName": { "message": "DOMLayers 3D: conserte o z-index" },
+  "extDescription": { "message": "Abre qualquer página em 3D, aponta quem está cobrindo quem e testa o conserto do z-index na hora. 100% local." },
+  "actionTitle": { "message": "Ver as camadas desta página (Alt+L)" }
 }
