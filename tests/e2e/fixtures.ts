@@ -19,6 +19,8 @@ export const test = base.extend<Fixtures>({
       headless: true,
       viewport: { width: 1280, height: 800 },
       locale: 'pt-BR',
+      // No Linux o idioma da interface vem do ambiente, não de --lang.
+      env: { ...(process.env as Record<string, string>), LANGUAGE: 'pt_BR' },
       args: [
         `--disable-extensions-except=${EXTENSION}`,
         `--load-extension=${EXTENSION}`,
