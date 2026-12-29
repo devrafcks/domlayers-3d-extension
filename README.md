@@ -106,7 +106,7 @@ npm run site           # landing page
 | `npm test` | Testes de unidade (Vitest) |
 | `npm run build` · `npm run build:firefox` | Pacotes em `.output/` |
 | `npm run lint:firefox` | Validador oficial da Mozilla |
-| `npm run test:e2e` | Extensão real no Chromium sem janela (rode `build` e `site:build` antes) |
+| `npm run test:e2e` | Extensão real no Chromium sem janela (antes: `npx playwright install chromium`, `build` e `site:build`) |
 | `npm run zip` · `npm run zip:firefox` | Zips para as lojas |
 | `npm run store:images` | Refaz capturas da loja, imagem de compartilhamento e GIF |
 
