@@ -43,7 +43,8 @@ export default defineConfig({
           .replaceAll('{{repo}}', REPO)
           .replaceAll('{{site}}', process.env['SITE_URL'] ?? '')
           // O Vite só ajusta recursos; links comuns para outras páginas são por nossa conta.
-          .replaceAll(/<a ([^>]*)href="\/(?!\/)/g, `<a $1href="${base}`),
+          .replaceAll(/<a ([^>]*)href="\/(?!\/)/g, `<a $1href="${base}`)
+          .replaceAll(/<iframe ([^>]*)src="\/(?!\/)/g, `<iframe $1src="${base}`),
     },
   ],
 });

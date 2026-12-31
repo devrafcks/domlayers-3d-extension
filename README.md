@@ -6,7 +6,7 @@
 
 Você pôs `z-index: 9999` e o elemento continua atrás. O DOMLayers abre a página em 3D, aponta quem está cobrindo quem, diz por quê e testa o conserto na hora.
 
-**[Página do projeto](https://devrafcks.github.io/domlayers-3d-extension/)** · [Testar sem instalar](https://devrafcks.github.io/domlayers-3d-extension/demo.html) · [Baixar](https://github.com/devrafcks/domlayers-3d-extension/releases/latest) · [Arquitetura](docs/ARCHITECTURE.md)
+**[Página do projeto](https://devrafcks.github.io/domlayers-3d-extension/)** · [Testar sem instalar](https://devrafcks.github.io/domlayers-3d-extension/demo.html) · [Chrome Web Store](https://chromewebstore.google.com/detail/domlayers-3d-conserte-o-z/cabkejmldmigepmnphidoilojleaonkc) · [Arquitetura](docs/ARCHITECTURE.md)
 
 ![Demonstração: o menu abre atrás dos cartões, a extensão explica e testa o conserto](docs/media/demo.gif)
 
@@ -57,6 +57,10 @@ flowchart LR
 ## Instalar
 
 **Chrome, Edge, Brave, Opera (116 ou mais novo)**
+
+Instale pela [Chrome Web Store](https://chromewebstore.google.com/detail/domlayers-3d-conserte-o-z/cabkejmldmigepmnphidoilojleaonkc). Depois é só fixar o ícone na barra e clicar nele ou usar <kbd>Alt+L</kbd>.
+
+Se preferir instalar à mão:
 
 1. Baixe o `domlayers-3d-…-chrome.zip` em [Releases](https://github.com/devrafcks/domlayers-3d-extension/releases/latest) e descompacte.
 2. Abra `chrome://extensions` e ligue o **Modo do desenvolvedor**.
